@@ -145,16 +145,15 @@ curl http://localhost:8080/health/ner
 Les deux doivent répondre `ok`. Si la seconde échoue, la passerelle masque
 encore les e-mails et les téléphones, mais plus les noms.
 
-**La clé est déjà dans le `.env` de la passerelle** : c'est la valeur de la
-ligne `GATEWAY_API_KEY`, que `gen-keys` a générée à l'installation (sous la
-forme `pgw_…` à partir de la version 0.5.10 ; une suite de chiffres et de
-lettres avant, qui fonctionne de la même façon). Il n'y a ni compte à créer
-ni console à ouvrir.
+**La clé est déjà dans le `.env` de la passerelle** : c'est la ligne
+`PGW_KEY=pgw_…`, que `gen-keys` a écrite à l'installation. La passerelle crée
+un compte avec elle à son démarrage : il n'y a ni compte à créer ni console à
+ouvrir. La même ligne se recopie telle quelle dans le fichier de clés de
+l'exemple (étape 5).
 
-> La racine `/`, la documentation `/docs` et la console `/admin/ui` de la
-> passerelle répondent « not found » tant qu'on ne les a pas allumées
-> (`ENABLE_DOCS=true`, `ENABLE_ADMIN_UI=true` dans son `.env`). Ce n'est pas
-> une panne, et l'exemple n'en a pas besoin.
+> Cela vaut à partir de la version 0.5.11 de la passerelle. Sur une version
+> plus ancienne, prendre la valeur de `GATEWAY_API_KEY`, ou créer un compte
+> depuis sa console `/admin/ui`.
 
 Sur une passerelle partagée dont on n'est pas l'exploitant, demander plutôt
 une clé de compte à celui qui l'administre.
@@ -189,7 +188,7 @@ Remplir le fichier :
 ```properties
 # Seulement si la passerelle n'est pas sur cette machine :
 PGW_URL=https://ma-passerelle.exemple
-# La valeur de GATEWAY_API_KEY, lue dans le .env de la passerelle :
+# La même ligne que dans le .env de la passerelle :
 PGW_KEY=pgw_…
 ANTHROPIC_API_KEY=sk-ant-…
 ```
