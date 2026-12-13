@@ -124,45 +124,40 @@ git clone <adresse-du-dépôt> pseudo-api-exemple
 cd pseudo-api-exemple
 ```
 
-### 3. Avoir une passerelle et une clé de compte
+### 3. Avoir une passerelle et sa clé d'API
 
 L'exemple a besoin d'une passerelle de pseudonymisation joignable, et d'une
-clé de compte `pgw_…` pour s'y présenter.
+clé `pgw_…` pour s'y présenter.
 
+- **Une passerelle sur cette machine** : l'installer en suivant le README de
+  son dépôt (section « Installer partout »). Elle écoute par défaut sur
+  `http://localhost:8080`.
 - **Une passerelle déjà en ligne** : noter son adresse, par exemple
   `https://ma-passerelle.exemple`.
-- **Une passerelle sur cette machine** : la démarrer en suivant le README de
-  son dépôt. Elle écoute par défaut sur `http://localhost:8080`.
 
 Vérifier qu'elle répond, et que sa détection des noms est active :
 
 ```bash
-curl https://ma-passerelle.exemple/health
-curl https://ma-passerelle.exemple/health/ner
+curl http://localhost:8080/health
+curl http://localhost:8080/health/ner
 ```
 
 Les deux doivent répondre `ok`. Si la seconde échoue, la passerelle masque
 encore les e-mails et les téléphones, mais plus les noms.
 
-Sur une passerelle fraîchement installée, la racine `/`, la documentation
-`/docs` et la console `/admin/ui` répondent « not found » : elles sont
-éteintes par défaut. Ce n'est pas une panne. Pour les ouvrir, ajouter ces deux
-lignes au fichier `.env` de la passerelle, puis la relancer (`docker compose
-up -d`, ou relancer le binaire) :
+**La clé est déjà dans le `.env` de la passerelle** : c'est la valeur de la
+ligne `GATEWAY_API_KEY`, que `gen-keys` a générée à l'installation (sous la
+forme `pgw_…` à partir de la version 0.5.10 ; une suite de chiffres et de
+lettres avant, qui fonctionne de la même façon). Il n'y a ni compte à créer
+ni console à ouvrir.
 
-```properties
-ENABLE_DOCS=true
-ENABLE_ADMIN_UI=true
-```
+> La racine `/`, la documentation `/docs` et la console `/admin/ui` de la
+> passerelle répondent « not found » tant qu'on ne les a pas allumées
+> (`ENABLE_DOCS=true`, `ENABLE_ADMIN_UI=true` dans son `.env`). Ce n'est pas
+> une panne, et l'exemple n'en a pas besoin.
 
-Créer ensuite un compte : depuis la console (`/admin/ui`, qui demande la
-valeur de `ADMIN_API_KEY` du même fichier `.env`), ou par l'API
-d'administration ci-dessous, qui fonctionne même console éteinte. La clé
-`pgw_…` n'est affichée **qu'une fois** : la copier tout de suite.
-
-```bash
-curl -X POST https://ma-passerelle.exemple/admin/accounts -H "X-Admin-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" -d '{"name":"mon-api"}'
-```
+Sur une passerelle partagée dont on n'est pas l'exploitant, demander plutôt
+une clé de compte à celui qui l'administre.
 
 ### 4. Avoir une clé de modèle
 
@@ -194,6 +189,7 @@ Remplir le fichier :
 ```properties
 # Seulement si la passerelle n'est pas sur cette machine :
 PGW_URL=https://ma-passerelle.exemple
+# La valeur de GATEWAY_API_KEY, lue dans le .env de la passerelle :
 PGW_KEY=pgw_…
 ANTHROPIC_API_KEY=sk-ant-…
 ```
