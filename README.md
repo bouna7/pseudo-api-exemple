@@ -144,8 +144,20 @@ curl https://ma-passerelle.exemple/health/ner
 Les deux doivent répondre `ok`. Si la seconde échoue, la passerelle masque
 encore les e-mails et les téléphones, mais plus les noms.
 
-Créer ensuite un compte : depuis la console de la passerelle (`/admin/ui`,
-bouton de création de compte), ou par son API d'administration. La clé
+Sur une passerelle fraîchement installée, la racine `/`, la documentation
+`/docs` et la console `/admin/ui` répondent « not found » : elles sont
+éteintes par défaut. Ce n'est pas une panne. Pour les ouvrir, ajouter ces deux
+lignes au fichier `.env` de la passerelle, puis la relancer (`docker compose
+up -d`, ou relancer le binaire) :
+
+```properties
+ENABLE_DOCS=true
+ENABLE_ADMIN_UI=true
+```
+
+Créer ensuite un compte : depuis la console (`/admin/ui`, qui demande la
+valeur de `ADMIN_API_KEY` du même fichier `.env`), ou par l'API
+d'administration ci-dessous, qui fonctionne même console éteinte. La clé
 `pgw_…` n'est affichée **qu'une fois** : la copier tout de suite.
 
 ```bash
