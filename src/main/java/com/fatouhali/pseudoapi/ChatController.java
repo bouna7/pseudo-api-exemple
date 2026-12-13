@@ -1,0 +1,135 @@
+package com.fatouhali.pseudoapi;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Deux routes, un seul chemin : masquer, interroger, filtrer, restituer.
+ *
+ * <p>{@code /api/chat} reçoit un texte libre ; {@code /api/formulaire} reçoit
+ * des champs séparés. La seule différence est ce qu'on dit à la passerelle.
+ */
+@RestController
+@Tag(name = "Chat", description = "Interroger le modèle sans lui confier de données personnelles")
+public class ChatController {
+
+    /**
+     * Les exemples s'écrivent [PERSON_n], jamais [PERSON_1] : un exemple
+     * numéroté est un vrai jeton, que le modèle recopierait.
+     */
+    static final String CONSIGNE = """
+            Les éléments entre crochets, de la forme [PERSON_n] ou [EMAIL_n], remplacent \
+            des données personnelles. Recopie-les exactement, crochets compris, quand tu \
+            en as besoin. N'en invente jamais et ne change jamais leur numéro.
+            Les crochets leur sont réservés : n'écris aucun autre texte entre crochets.
+            Si une information te manque, ne l'invente pas : dis en toutes lettres \
+            qu'elle reste à préciser.""";
+
+    private static final Pattern JETON = Pattern.compile("\\[([A-Z]+_\\d+)\\]");
+
+    private static final Logger log = LoggerFactory.getLogger(ChatController.class);
+
+    public record Question(
+            @Schema(description = "La question, en clair. Elle peut contenir des données personnelles.",
+                    example = "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr) "
+                            + "pour lui confirmer son rendez-vous de jeudi à 14 h.")
+            String message) {
+    }
+
+    public record Formulaire(
+            @Schema(description = "Nom de la personne qui écrit.", example = "Marie Dupont")
+            String nom,
+            @Schema(description = "Son adresse e-mail.", example = "marie.dupont@exemple.fr")
+            String email,
+            @Schema(description = "Son numéro de téléphone.", example = "06 12 34 56 78")
+            String telephone,
+            @Schema(description = "Sa demande, en texte libre.",
+                    example = "Je ne pourrai pas venir jeudi à 14 h. Pouvez-vous me proposer un autre "
+                            + "créneau avec Maître Hélène Vauclair ?")
+            String demande) {
+    }
+
+    public record Reponse(
+            @Schema(description = "La réponse, avec les vraies valeurs restituées.",
+                    example = "Bonjour Marie Dupont, nous vous confirmons votre rendez-vous de jeudi à 14 h.")
+            String reponse) {
+    }
+
+    private final Pseudo pseudo;
+    private final ChatClient modele;
+
+    public ChatController(Pseudo pseudo, ChatClient.Builder modele) {
+        this.pseudo = pseudo;
+        this.modele = modele.build();
+    }
+
+    @Operation(summary = "Un texte libre",
+            description = "La passerelle détecte elle-même les données personnelles du message.")
+    @PostMapping(value = "/api/chat", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Reponse chat(@RequestBody Question question) {
+        return repondre(question.message(), List.of());
+    }
+
+    @Operation(summary = "Un formulaire",
+            description = "Le modèle rédige la réponse à la demande. Les champs nom, e-mail et téléphone "
+                    + "sont signalés à la passerelle : ils sont masqués à coup sûr, partout où ils "
+                    + "apparaissent, y compris dans le texte de la demande.")
+    @PostMapping(value = "/api/formulaire", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Reponse formulaire(@RequestBody Formulaire f) {
+        if (Stream.of(f.nom(), f.email(), f.telephone(), f.demande()).anyMatch(v -> v == null || v.isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les quatre champs sont obligatoires.");
+        }
+        String texte = "Rédige une réponse courte à cette demande.\n\n%s (%s, %s) écrit :\n%s"
+                .formatted(f.nom(), f.email(), f.telephone(), f.demande());
+
+        // Un formulaire sait ce que contient chaque champ : autant le dire à la
+        // passerelle plutôt que de compter sur la seule détection automatique.
+        return repondre(texte, List.of(
+                new Pseudo.Terme("PERSON", f.nom()),
+                new Pseudo.Terme("EMAIL", f.email()),
+                new Pseudo.Terme("PHONE", f.telephone())));
+    }
+
+    private Reponse repondre(String texte, List<Pseudo.Terme> termes) {
+        // 1. Masquer : les données personnelles deviennent des jetons.
+        Pseudo.Masque masque = pseudo.masquer(texte, termes);
+
+        // 2. Interroger : le modèle ne reçoit que le texte masqué.
+        String brut;
+        try {
+            brut = modele.prompt().system(CONSIGNE).user(masque.text()).call().content();
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Le modèle n'a pas répondu : " + e.getMessage(), e);
+        }
+
+        // Ces deux textes ne contiennent que des jetons : on peut les journaliser.
+        log.info("Envoyé au modèle : {}", masque.text());
+        log.info("Reçu du modèle   : {}", brut);
+
+        // 3. Filtrer : un jeton que le modèle aurait inventé peut exister dans
+        //    le coffre et désigner quelqu'un d'autre. On ne restitue que les
+        //    jetons qu'on a soi-même envoyés.
+        String sur = JETON.matcher(brut).replaceAll(jeton -> masque.tokens().contains(jeton.group(1))
+                ? Matcher.quoteReplacement(jeton.group())
+                : "[inconnu]");
+
+        // 4. Restituer : les jetons redeviennent les vraies valeurs.
+        return new Reponse(pseudo.restituer(sur));
+    }
+}

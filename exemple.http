@@ -1,0 +1,18 @@
+### Une question qui contient des données personnelles (fictives)
+POST http://localhost:8082/api/chat
+Content-Type: application/json
+
+{
+  "message": "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair."
+}
+
+### Un formulaire : les champs nom, e-mail et téléphone sont signalés à la passerelle
+POST http://localhost:8082/api/formulaire
+Content-Type: application/json
+
+{
+  "nom": "Marie Dupont",
+  "email": "marie.dupont@exemple.fr",
+  "telephone": "06 12 34 56 78",
+  "demande": "Je ne pourrai pas venir jeudi à 14 h. Pouvez-vous me proposer un autre créneau avec Maître Hélène Vauclair ?"
+}

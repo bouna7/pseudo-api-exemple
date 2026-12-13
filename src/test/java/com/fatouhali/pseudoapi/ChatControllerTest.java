@@ -1,0 +1,97 @@
+package com.fatouhali.pseudoapi;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Sans réseau : une passerelle de poche et un modèle qui répond ce qu'on lui dicte. */
+class ChatControllerTest {
+
+    /** Ne connaît que Marie Dupont. PERSON_2 existe dans le coffre, mais n'a pas été envoyé. */
+    static class PasserelleDePoche extends Pseudo {
+        PasserelleDePoche() {
+            super("http://inutile", "", "test");
+        }
+
+        final List<Terme> termesRecus = new ArrayList<>();
+
+        @Override
+        public Masque masquer(String texte, List<Terme> termes) {
+            termesRecus.addAll(termes);
+            return new Masque(texte.replace("Marie Dupont", "[PERSON_1]"), List.of("PERSON_1"));
+        }
+
+        @Override
+        public String restituer(String texte) {
+            return texte.replace("[PERSON_1]", "Marie Dupont").replace("[PERSON_2]", "Paul Martin");
+        }
+    }
+
+    private final List<String> vuParLeModele = new ArrayList<>();
+    private final PasserelleDePoche passerelle = new PasserelleDePoche();
+
+    private ChatController controleur(String reponseDuModele) {
+        ChatModel modele = prompt -> {
+            vuParLeModele.add(prompt.getContents());
+            return new ChatResponse(List.of(new Generation(new AssistantMessage(reponseDuModele))));
+        };
+        return new ChatController(passerelle, ChatClient.builder(modele));
+    }
+
+    @Test
+    void le_modele_ne_voit_que_des_jetons_et_l_appelant_recoit_les_vraies_valeurs() {
+        ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], votre dossier est prêt.")
+                .chat(new ChatController.Question("Écris un mot à Marie Dupont."));
+
+        assertThat(vuParLeModele).hasSize(1);
+        assertThat(vuParLeModele.get(0)).contains("[PERSON_1]").doesNotContain("Marie Dupont");
+        assertThat(reponse.reponse()).isEqualTo("Bonjour Marie Dupont, votre dossier est prêt.");
+    }
+
+    @Test
+    void un_jeton_invente_par_le_modele_n_est_pas_restitue() {
+        ChatController.Reponse reponse = controleur("[PERSON_1] et [PERSON_2] sont convoqués.")
+                .chat(new ChatController.Question("Qui est convoqué avec Marie Dupont ?"));
+
+        assertThat(reponse.reponse()).isEqualTo("Marie Dupont et [inconnu] sont convoqués.");
+    }
+
+    @Test
+    void le_formulaire_signale_ses_champs_a_la_passerelle() {
+        ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], nous vous proposons vendredi.")
+                .formulaire(new ChatController.Formulaire(
+                        "Marie Dupont", "marie.dupont@exemple.fr", "06 12 34 56 78",
+                        "Je ne pourrai pas venir jeudi."));
+
+        assertThat(passerelle.termesRecus).containsExactly(
+                new Pseudo.Terme("PERSON", "Marie Dupont"),
+                new Pseudo.Terme("EMAIL", "marie.dupont@exemple.fr"),
+                new Pseudo.Terme("PHONE", "06 12 34 56 78"));
+        assertThat(vuParLeModele.get(0)).contains("[PERSON_1]").doesNotContain("Marie Dupont");
+        assertThat(reponse.reponse()).isEqualTo("Bonjour Marie Dupont, nous vous proposons vendredi.");
+    }
+
+    @Test
+    void un_formulaire_incomplet_est_refuse() {
+        assertThatThrownBy(() -> controleur("inutile")
+                .formulaire(new ChatController.Formulaire("Marie Dupont", null, "06 12 34 56 78", " ")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("400");
+        assertThat(vuParLeModele).isEmpty();
+    }
+
+    @Test
+    void la_consigne_ne_contient_aucun_jeton_valide() {
+        assertThat(ChatController.CONSIGNE).doesNotContainPattern("\\[[A-Z]+_\\d+\\]");
+    }
+}

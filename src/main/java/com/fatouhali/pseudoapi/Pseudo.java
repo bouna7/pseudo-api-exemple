@@ -1,0 +1,69 @@
+package com.fatouhali.pseudoapi;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Toute l'intégration de la passerelle : deux appels HTTP.
+ *
+ * <p>{@code masquer} avant d'envoyer un texte au modèle, {@code restituer}
+ * sur sa réponse. Les noms de champs ({@code text}, {@code tenant_id},
+ * {@code custom_terms}, {@code tokens}) sont ceux de l'API.
+ */
+@Component
+public class Pseudo {
+
+    /** Le texte masqué, et les jetons qu'il contient — sans crochets : {@code PERSON_3}. */
+    public record Masque(String text, List<String> tokens) {
+    }
+
+    /**
+     * Une valeur que l'appelant sait devoir masquer, et son type : {@code PERSON},
+     * {@code EMAIL}, {@code PHONE}… Elle est masquée même si la détection
+     * automatique ne l'aurait pas reconnue.
+     */
+    public record Terme(String type, String value) {
+    }
+
+    private record Restitue(String text) {
+    }
+
+    private final RestClient http;
+    private final String espace;
+
+    public Pseudo(@Value("${pseudo.url}") String url,
+                  @Value("${pseudo.cle}") String cle,
+                  @Value("${pseudo.espace}") String espace) {
+        this.http = RestClient.builder().baseUrl(url).defaultHeader("X-Api-Key", cle).build();
+        this.espace = espace;
+    }
+
+    /** « Marie Dupont » devient « [PERSON_1] ». {@code termes} peut être vide. */
+    public Masque masquer(String texte, List<Terme> termes) {
+        return appeler("/v1/pseudonymize",
+                Map.of("text", texte, "tenant_id", espace, "custom_terms", termes), Masque.class);
+    }
+
+    /** « [PERSON_1] » redevient « Marie Dupont ». */
+    public String restituer(String texte) {
+        return appeler("/v1/depseudonymize",
+                Map.of("text", texte, "tenant_id", espace), Restitue.class).text();
+    }
+
+    private <T> T appeler(String chemin, Map<String, Object> corps, Class<T> type) {
+        try {
+            return http.post().uri(chemin).body(corps).retrieve().body(type);
+        } catch (RestClientException e) {
+            // Passerelle arrêtée, clé refusée, quota atteint : on le dit à l'appelant.
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "La passerelle de pseudonymisation n'a pas répondu : " + e.getMessage(), e);
+        }
+    }
+}
