@@ -1,6 +1,8 @@
 package com.fatouhali.pseudoapi;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -10,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -64,11 +67,33 @@ public class ChatController {
             String demande) {
     }
 
+    /**
+     * Les deux derniers champs n'apparaissent qu'avec {@code ?details=true} :
+     * ils montrent ce que le modèle a réellement vu. Ils ne contiennent que des
+     * jetons, aucune donnée personnelle.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Reponse(
             @Schema(description = "La réponse, avec les vraies valeurs restituées.",
                     example = "Bonjour Marie Dupont, nous vous confirmons votre rendez-vous de jeudi à 14 h.")
-            String reponse) {
+            String reponse,
+            @Schema(description = "Avec details=true : le texte masqué, tel que le modèle l'a reçu.",
+                    example = "Rédige un court e-mail à [PERSON_1] ([EMAIL_1]) "
+                            + "pour lui confirmer son rendez-vous de jeudi à 14 h.")
+            String envoyeAuModele,
+            @Schema(description = "Avec details=true : la réponse du modèle, avant restitution.",
+                    example = "Bonjour [PERSON_1], nous vous confirmons votre rendez-vous de jeudi à 14 h.")
+            String recuDuModele) {
+
+        Reponse(String reponse) {
+            this(reponse, null, null);
+        }
     }
+
+    /** Texte de l'option, commun aux deux routes. */
+    private static final String DETAILS = "Ajoute à la réponse le texte masqué envoyé au modèle "
+            + "et sa réponse brute, pour voir les jetons. Pour une démonstration ; une vraie "
+            + "application ne l'activerait pas.";
 
     private final Pseudo pseudo;
     private final ChatClient modele;
@@ -81,8 +106,9 @@ public class ChatController {
     @Operation(summary = "Un texte libre",
             description = "La passerelle détecte elle-même les données personnelles du message.")
     @PostMapping(value = "/api/chat", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Reponse chat(@RequestBody Question question) {
-        return repondre(question.message(), List.of());
+    public Reponse chat(@RequestBody Question question,
+                        @Parameter(description = DETAILS) @RequestParam(defaultValue = "false") boolean details) {
+        return repondre(question.message(), List.of(), details);
     }
 
     @Operation(summary = "Un formulaire",
@@ -90,7 +116,8 @@ public class ChatController {
                     + "sont signalés à la passerelle : ils sont masqués à coup sûr, partout où ils "
                     + "apparaissent, y compris dans le texte de la demande.")
     @PostMapping(value = "/api/formulaire", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Reponse formulaire(@RequestBody Formulaire f) {
+    public Reponse formulaire(@RequestBody Formulaire f,
+                              @Parameter(description = DETAILS) @RequestParam(defaultValue = "false") boolean details) {
         if (Stream.of(f.nom(), f.email(), f.telephone(), f.demande()).anyMatch(v -> v == null || v.isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les quatre champs sont obligatoires.");
         }
@@ -102,10 +129,10 @@ public class ChatController {
         return repondre(texte, List.of(
                 new Pseudo.Terme("PERSON", f.nom()),
                 new Pseudo.Terme("EMAIL", f.email()),
-                new Pseudo.Terme("PHONE", f.telephone())));
+                new Pseudo.Terme("PHONE", f.telephone())), details);
     }
 
-    private Reponse repondre(String texte, List<Pseudo.Terme> termes) {
+    private Reponse repondre(String texte, List<Pseudo.Terme> termes, boolean details) {
         // 1. Masquer : les données personnelles deviennent des jetons.
         Pseudo.Masque masque = pseudo.masquer(texte, termes);
 
@@ -130,6 +157,7 @@ public class ChatController {
                 : "[inconnu]");
 
         // 4. Restituer : les jetons redeviennent les vraies valeurs.
-        return new Reponse(pseudo.restituer(sur));
+        String restituee = pseudo.restituer(sur);
+        return details ? new Reponse(restituee, masque.text(), brut) : new Reponse(restituee);
     }
 }

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pseudon — voir le masquage</title>
+<style>
+  :root {
+    --fond: #f6f7f9; --carte: #ffffff; --texte: #1d2330; --discret: #5d6675;
+    --bord: #dde1e7; --accent: #2457c5; --erreur: #b42318;
+    --person: #dbe7ff; --email: #dcf5e6; --phone: #fff1d6; --nir: #fde2e2;
+    --iban: #efe3ff; --autre: #e8eaee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fond); color: var(--texte); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sous-titre { color: var(--discret); margin: 0 0 22px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 18px; }
+  .onglets { display: flex; gap: 6px; margin-bottom: 14px; }
+  .onglets button { border: 1px solid var(--bord); background: var(--carte); padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; color: var(--discret); }
+  .onglets button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+  textarea, input { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--bord); border-radius: 8px; background: #fff; color: var(--texte); }
+  textarea { min-height: 96px; resize: vertical; }
+  .grille-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
+  .exemples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--discret); }
+  .exemples button { border: 1px dashed var(--bord); background: none; border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; color: var(--accent); }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+  .principal { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+  .principal:disabled { opacity: .55; cursor: wait; }
+  .etat { color: var(--discret); font-size: 14px; }
+  .etat.erreur { color: var(--erreur); }
+  .etapes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+  .etape h2 { font-size: 14px; margin: 0 0 2px; display: flex; gap: 8px; align-items: baseline; }
+  .etape .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; flex: none; }
+  .etape p.aide { margin: 0 0 10px; color: var(--discret); font-size: 13px; }
+  .etape .contenu { white-space: pre-wrap; word-break: break-word; min-height: 60px; font-size: 14px; }
+  .etape .contenu.vide { color: var(--discret); font-style: italic; }
+  .jeton { border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--autre); white-space: nowrap; }
+  .jeton.PERSON { background: var(--person); } .jeton.EMAIL { background: var(--email); }
+  .jeton.PHONE { background: var(--phone); } .jeton.NIR { background: var(--nir); }
+  .jeton.IBAN, .jeton.CARD { background: var(--iban); }
+  .bilan { margin-top: 14px; font-size: 14px; }
+  .bilan ul { margin: 6px 0 0; padding-left: 20px; }
+  .avertissement { color: var(--discret); font-size: 13px; margin-top: 18px; }
+  @media (max-width: 760px) { .etapes, .grille-form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Voir le masquage</h1>
+  <p class="sous-titre">Le modèle de langage ne reçoit que des jetons. Vous, vous recevez la réponse avec les vraies valeurs.</p>
+
+  <section class="carte">
+    <div class="onglets" role="tablist">
+      <button type="button" role="tab" id="onglet-texte" aria-selected="true">Texte libre</button>
+      <button type="button" role="tab" id="onglet-formulaire" aria-selected="false">Formulaire</button>
+    </div>
+
+    <form id="formulaire-envoi">
+      <div id="zone-texte">
+        <label for="message">Votre message</label>
+        <textarea id="message">Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.</textarea>
+        <div class="exemples">Exemples :
+          <button type="button" data-exemple="rdv">Rendez-vous</button>
+          <button type="button" data-exemple="nir">Sécurité sociale</button>
+          <button type="button" data-exemple="banque">Virement</button>
+        </div>
+      </div>
+
+      <div id="zone-formulaire" hidden>
+        <div class="grille-form">
+          <div><label for="f-nom">Nom</label><input id="f-nom" value="Claire Martin"></div>
+          <div><label for="f-email">E-mail</label><input id="f-email" value="claire.martin@exemple.fr"></div>
+          <div><label for="f-tel">Téléphone</label><input id="f-tel" value="06 23 45 67 89"></div>
+        </div>
+        <label for="f-demande">Demande</label>
+        <textarea id="f-demande">Je n'ai pas reçu ma carte Vitale. Mon numéro de sécurité sociale est le 2 85 07 75 123 456 78. Pouvez-vous me dire où en est ma demande ?</textarea>
+      </div>
+
+      <div class="actions">
+        <button class="principal" id="envoyer" type="submit">Envoyer</button>
+        <span class="etat" id="etat" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="etapes" aria-live="polite">
+    <article class="carte etape">
+      <h2><span class="num">1</span> Ce que vous avez écrit</h2>
+      <p class="aide">En clair, sur votre machine.</p>
+      <div class="contenu vide" id="etape-ecrit">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">2</span> Ce que le modèle a reçu</h2>
+      <p class="aide">La passerelle a remplacé les données personnelles par des jetons.</p>
+      <div class="contenu vide" id="etape-envoye">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">3</span> Ce que le modèle a répondu</h2>
+      <p class="aide">Il a travaillé avec les jetons, sans jamais voir les vraies valeurs.</p>
+      <div class="contenu vide" id="etape-recu">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">4</span> Ce que vous recevez</h2>
+      <p class="aide">La passerelle a remis les vraies valeurs à la place des jetons.</p>
+      <div class="contenu vide" id="etape-rendu">—</div>
+    </article>
+  </section>
+
+  <div class="carte bilan" id="bilan" hidden></div>
+
+  <p class="avertissement">N'utilisez ici que des données fictives. La passerelle masque ce qu'elle reconnaît :
+    une information qu'elle ne détecte pas part en clair. L'étape 2 sert justement à le vérifier.</p>
+</main>
+
+<script>
+  "use strict";
+
+  const EXEMPLES = {
+    rdv: "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.",
+    nir: "Résume ce dossier en deux phrases : Madame Claire Martin, numéro de sécurité sociale 2 85 07 75 123 456 78, demande le remboursement de ses frais d'hospitalisation à Lyon.",
+    banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés sur l'IBAN FR76 3000 6000 0112 3456 7890 189."
+  };
+  const JETON = /\[([A-Z]+)_(\d+)\]/g;
+
+  const $ = (id) => document.getElementById(id);
+  let mode = "texte";
+
+  function choisirMode(nouveau) {
+    mode = nouveau;
+    $("onglet-texte").setAttribute("aria-selected", String(mode === "texte"));
+    $("onglet-formulaire").setAttribute("aria-selected", String(mode === "formulaire"));
+    $("zone-texte").hidden = mode !== "texte";
+    $("zone-formulaire").hidden = mode !== "formulaire";
+  }
+  $("onglet-texte").addEventListener("click", () => choisirMode("texte"));
+  $("onglet-formulaire").addEventListener("click", () => choisirMode("formulaire"));
+  document.querySelectorAll("[data-exemple]").forEach((b) =>
+    b.addEventListener("click", () => { $("message").value = EXEMPLES[b.dataset.exemple]; }));
+
+  // Affiche un texte en surlignant les jetons. Tout passe par textContent :
+  // rien de ce qui vient du serveur n'est interprété comme du HTML.
+  function afficher(id, texte, surligner) {
+    const zone = $(id);
+    zone.replaceChildren();
+    zone.classList.toggle("vide", !texte);
+    if (!texte) { zone.textContent = "—"; return; }
+    if (!surligner) { zone.textContent = texte; return; }
+    let dernier = 0;
+    for (const m of texte.matchAll(JETON)) {
+      zone.append(texte.slice(dernier, m.index));
+      const span = document.createElement("span");
+      span.className = "jeton " + m[1];
+      span.textContent = m[0];
+      zone.append(span);
+      dernier = m.index + m[0].length;
+    }
+    zone.append(texte.slice(dernier));
+  }
+
+  function bilan(envoye) {
+    const parType = new Map();
+    for (const m of envoye.matchAll(JETON)) {
+      if (!parType.has(m[1])) parType.set(m[1], new Set());
+      parType.get(m[1]).add(m[0]);
+    }
+    const zone = $("bilan");
+    zone.replaceChildren();
+    zone.hidden = false;
+    const titre = document.createElement("strong");
+    const total = [...parType.values()].reduce((n, s) => n + s.size, 0);
+    titre.textContent = total
+      ? total + " donnée(s) masquée(s) avant l'envoi au modèle :"
+      : "Aucune donnée n'a été masquée : si le message en contenait, elle est partie en clair.";
+    zone.append(titre);
+    if (!total) return;
+    const liste = document.createElement("ul");
+    for (const [type, jetons] of parType) {
+      const li = document.createElement("li");
+      li.textContent = type + " : " + [...jetons].join(", ");
+      liste.append(li);
+    }
+    zone.append(liste);
+  }
+
+  $("formulaire-envoi").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const etat = $("etat");
+    let url, corps, ecrit;
+    if (mode === "texte") {
+      ecrit = $("message").value.trim();
+      url = "/api/chat?details=true";
+      corps = { message: ecrit };
+    } else {
+      corps = { nom: $("f-nom").value, email: $("f-email").value, telephone: $("f-tel").value, demande: $("f-demande").value };
+      url = "/api/formulaire?details=true";
+      ecrit = corps.nom + " (" + corps.email + ", " + corps.telephone + ") écrit :\n" + corps.demande;
+    }
+    if (!ecrit) { etat.textContent = "Écrivez d'abord un message."; etat.className = "etat erreur"; return; }
+
+    afficher("etape-ecrit", ecrit, false);
+    ["etape-envoye", "etape-recu", "etape-rendu"].forEach((id) => afficher(id, "", false));
+    $("bilan").hidden = true;
+    $("envoyer").disabled = true;
+    etat.className = "etat";
+    etat.textContent = "Le modèle réfléchit…";
+    const debut = performance.now();
+    try {
+      const reponse = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+      const donnees = await reponse.json().catch(() => ({}));
+      if (!reponse.ok) throw new Error(donnees.message || ("erreur " + reponse.status));
+      afficher("etape-envoye", donnees.envoyeAuModele, true);
+      afficher("etape-recu", donnees.recuDuModele, true);
+      afficher("etape-rendu", donnees.reponse, false);
+      bilan(donnees.envoyeAuModele || "");
+      etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.";
+    } catch (err) {
+      etat.className = "etat erreur";
+      etat.textContent = err.message;
+    } finally {
+      $("envoyer").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

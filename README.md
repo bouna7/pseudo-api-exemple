@@ -219,7 +219,14 @@ exécuter `PseudoApiApplication`.
 
 ### 7. Essayer
 
-Ouvrir <http://localhost:8082/swagger-ui.html>, déplier `POST /api/chat`,
+Le plus parlant : ouvrir <http://localhost:8082/>. Une petite page montre, pour
+un message ou un formulaire, les quatre étapes côte à côte : ce que vous avez
+écrit, ce que le modèle a reçu (les jetons sont surlignés), ce qu'il a répondu,
+et la réponse finale avec les vraies valeurs. Elle appelle l'API avec
+`?details=true`, une option qui ajoute à la réponse le texte masqué envoyé au
+modèle et sa réponse brute.
+
+Ou ouvrir <http://localhost:8082/swagger-ui.html>, déplier `POST /api/chat`,
 cliquer « Try it out » puis « Execute ». L'exemple est prérempli.
 
 Ou en ligne de commande :
@@ -233,7 +240,9 @@ la console de l'application affiche une ligne `Envoyé au modèle :` où le nom
 est remplacé par `[PERSON_1]`.
 
 Le fichier [`exemple.http`](exemple.http) contient les deux requêtes, prêtes
-à envoyer depuis IntelliJ.
+à envoyer depuis IntelliJ. [`exemple-nir.http`](exemple-nir.http) essaie le
+numéro de sécurité sociale sous ses différentes écritures, avec la limite
+connue (tirets et points ne sont pas reconnus).
 
 ## En cas d'erreur
 

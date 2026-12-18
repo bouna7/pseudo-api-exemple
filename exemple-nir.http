@@ -1,0 +1,58 @@
+# Essais du numéro de sécurité sociale (NIR).
+#
+# Tous les numéros et toutes les personnes de ce fichier sont INVENTÉS.
+# À ouvrir dans IntelliJ : un bouton ▶ apparaît devant chaque requête.
+# L'application doit tourner (port 8082) et la passerelle aussi.
+#
+# Ce qu'il faut regarder : la console de l'application. La ligne
+# « Envoyé au modèle : » doit montrer [NIR_1] à la place de chaque numéro, et
+# la réponse rendue doit contenir le vrai numéro.
+#
+# Le NIR est reconnu par une règle de la passerelle : il est masqué même sans
+# Presidio. Sont reconnus : avec ou sans espaces, avec ou sans les deux
+# chiffres de clé, la Corse (2A, 2B), une naissance à l'étranger (99).
+#
+# Les noms (Claire Martin, Paul Santoni…) ne sont masqués que si la passerelle
+# tourne avec Presidio, comme dans l'installation Docker du README. Avec le
+# binaire seul, ils partent en clair ; dans la requête 4, ils sont masqués dans
+# tous les cas, parce que le formulaire les signale à la passerelle.
+# Les dates de naissance ne sont jamais masquées.
+#
+# LIMITE CONNUE : écrit avec des tirets (2-85-07-75-123-456-78) ou des points
+# (2.85.07.75.123.456.78), il n'est PAS reconnu et part en clair vers le
+# modèle. Dans ce cas, le signaler dans custom_terms ou réécrire le numéro.
+
+### 1. Un dossier qui contient un NIR écrit avec des espaces
+POST http://localhost:8082/api/chat
+Content-Type: application/json
+
+{
+  "message": "Résume ce dossier en deux phrases : Madame Claire Martin, née le 14 juillet 1985 à Paris, numéro de sécurité sociale 2 85 07 75 123 456 78, demande le remboursement de ses frais d'hospitalisation."
+}
+
+### 2. Le même numéro écrit deux fois, avec et sans espaces : un seul jeton
+POST http://localhost:8082/api/chat
+Content-Type: application/json
+
+{
+  "message": "Vérifie si ces deux numéros sont identiques et réponds par oui ou non : 2 85 07 75 123 456 78 et 285077512345678."
+}
+
+### 3. Plusieurs personnes : Corse, naissance à l'étranger, numéro sans la clé
+POST http://localhost:8082/api/chat
+Content-Type: application/json
+
+{
+  "message": "Fais un tableau nom / numéro de sécurité sociale : Paul Santoni 1 92 03 2A 045 112 63 ; Karim Benali 1 88 02 99 352 018 44 ; Julie Robert 2 79 11 69 384 027."
+}
+
+### 4. Un formulaire dont la demande contient un NIR
+POST http://localhost:8082/api/formulaire
+Content-Type: application/json
+
+{
+  "nom": "Claire Martin",
+  "email": "claire.martin@exemple.fr",
+  "telephone": "06 23 45 67 89",
+  "demande": "Je n'ai pas reçu ma carte Vitale. Mon numéro de sécurité sociale est le 2 85 07 75 123 456 78. Pouvez-vous me dire où en est ma demande ?"
+}
