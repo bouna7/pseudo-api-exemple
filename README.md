@@ -321,5 +321,6 @@ confiance qu'on lui accorde.
 
 Six tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
 n'est pas restitué, le formulaire signale ses champs à la passerelle, un
-formulaire incomplet est refusé, `details=true` ne montre aucune donnée
-personnelle, la consigne ne contient aucun jeton valide.
+formulaire incomplet est refusé, les échanges avec le modèle que montre
+`details=true` ne contiennent que des jetons, la consigne ne contient aucun
+jeton valide.
