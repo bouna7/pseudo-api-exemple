@@ -319,6 +319,7 @@ confiance qu'on lui accorde.
 ./mvnw test
 ```
 
-Cinq tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
+Six tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
 n'est pas restitué, le formulaire signale ses champs à la passerelle, un
-formulaire incomplet est refusé, la consigne ne contient aucun jeton valide.
+formulaire incomplet est refusé, `details=true` ne montre aucune donnée
+personnelle, la consigne ne contient aucun jeton valide.
