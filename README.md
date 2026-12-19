@@ -1,8 +1,12 @@
 # pseudo-api-exemple
 
-Une API Spring Boot minimale qui montre comment brancher la passerelle de
-pseudonymisation devant un modèle de langage : **le modèle ne reçoit que des
-jetons, l'appelant reçoit les vraies valeurs.**
+Une API Spring Boot minimale qui montre comment brancher la
+[passerelle de pseudonymisation](https://github.com/bouna7/pseudo-gateway) devant un
+modèle de langage : **le modèle ne reçoit que des jetons, l'appelant reçoit les
+vraies valeurs.**
+
+Le même exemple existe en Python, JavaScript et PHP :
+[voir le README de la passerelle](https://github.com/bouna7/pseudo-gateway#avec-un-vrai-modèle--claude).
 
 Tout tient dans deux classes :
 
@@ -130,7 +134,7 @@ L'exemple a besoin d'une passerelle de pseudonymisation joignable, et d'une
 clé `pgw_…` pour s'y présenter.
 
 - **Une passerelle sur cette machine** : l'installer en suivant le README de
-  son dépôt (section « Installer partout »). Elle écoute par défaut sur
+  [son dépôt](https://github.com/bouna7/pseudo-gateway) (section « Installer partout »). Elle écoute par défaut sur
   `http://localhost:8080`.
 - **Une passerelle déjà en ligne** : noter son adresse, par exemple
   `https://ma-passerelle.exemple`.
