@@ -37,6 +37,10 @@
   .etape p.aide { margin: 0 0 10px; color: var(--discret); font-size: 13px; }
   .etape .contenu { white-space: pre-wrap; word-break: break-word; min-height: 60px; font-size: 14px; }
   .etape .contenu.vide { color: var(--discret); font-style: italic; }
+  .etape .contenu ul, .etape .contenu ol { margin: 4px 0; padding-left: 24px; white-space: normal; }
+  .etape .contenu .saut { height: .7em; }
+  .etape .contenu .titre { display: block; font-weight: 700; margin: 4px 0 2px; }
+  .etape .contenu code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--autre); border-radius: 4px; padding: 0 4px; }
   .jeton { border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--autre); white-space: nowrap; }
   .jeton.PERSON { background: var(--person); } .jeton.EMAIL { background: var(--email); }
   .jeton.PHONE { background: var(--phone); } .jeton.NIR { background: var(--nir); }
@@ -50,7 +54,7 @@
 <body>
 <main>
   <h1>Voir le masquage</h1>
-  <p class="sous-titre">Le modèle de langage ne reçoit que des jetons. Vous, vous recevez la réponse avec les vraies valeurs.</p>
+  <p class="sous-titre">Le modèle reçoit le texte avec des jetons à la place des données détectées. Vous, vous recevez la réponse avec les vraies valeurs.</p>
 
   <section class="carte">
     <div class="onglets" role="tablist">
@@ -99,7 +103,7 @@
     </article>
     <article class="carte etape">
       <h2><span class="num">3</span> Ce que le modèle a répondu</h2>
-      <p class="aide">Il a travaillé avec les jetons, sans jamais voir les vraies valeurs.</p>
+      <p class="aide">Il a travaillé avec les jetons à la place des données détectées.</p>
       <div class="contenu vide" id="etape-recu">—</div>
     </article>
     <article class="carte etape">
@@ -160,6 +164,69 @@
     zone.append(texte.slice(dernier));
   }
 
+  // Gras, italique, code et jetons à l'intérieur d'une ligne. Les soulignés
+  // ne comptent pas comme de l'italique : un jeton en contient un.
+  const EN_LIGNE = /\*\*([^*\n]+?)\*\*|\*([^*\s][^*\n]*?)\*|`([^`\n]+)`|\[([A-Z]+)_(\d+)\]/g;
+
+  function enLigne(parent, texte, surligner) {
+    let dernier = 0;
+    for (const m of texte.matchAll(EN_LIGNE)) {
+      const jeton = m[4] !== undefined;
+      if (jeton && !surligner) continue;
+      parent.append(texte.slice(dernier, m.index));
+      let noeud;
+      if (jeton) {
+        noeud = document.createElement("span");
+        noeud.className = "jeton " + m[4];
+        noeud.textContent = m[0];
+      } else if (m[3] !== undefined) {
+        noeud = document.createElement("code");
+        noeud.textContent = m[3];
+      } else {
+        noeud = document.createElement(m[1] !== undefined ? "strong" : "em");
+        enLigne(noeud, m[1] !== undefined ? m[1] : m[2], surligner);
+      }
+      parent.append(noeud);
+      dernier = m.index + m[0].length;
+    }
+    parent.append(texte.slice(dernier));
+  }
+
+  // Affiche une réponse du modèle en rendant son Markdown courant : gras,
+  // italique, listes à puces ou numérotées, titres. Comme `afficher`, tout est
+  // construit en nœuds et en textContent : aucune balise venue du serveur
+  // n'est interprétée.
+  function afficherReponse(id, texte, surligner) {
+    const zone = $(id);
+    zone.replaceChildren();
+    zone.classList.toggle("vide", !texte);
+    if (!texte) { zone.textContent = "—"; return; }
+    let liste = null;
+    for (const ligne of texte.split(/\r?\n/)) {
+      const puce = ligne.match(/^\s*[-*•]\s+(.*)$/);
+      const numero = ligne.match(/^\s*(\d+)[.)]\s+(.*)$/);
+      if (puce || numero) {
+        const balise = puce ? "UL" : "OL";
+        if (!liste || liste.tagName !== balise) {
+          liste = document.createElement(balise);
+          zone.append(liste);
+        }
+        const li = document.createElement("li");
+        if (numero) li.value = Number(numero[1]);
+        enLigne(li, puce ? puce[1] : numero[2], surligner);
+        liste.append(li);
+        continue;
+      }
+      liste = null;
+      const bloc = document.createElement("div");
+      const titre = ligne.match(/^\s*#{1,6}\s+(.*)$/);
+      if (!ligne.trim()) bloc.className = "saut";
+      else if (titre) { bloc.className = "titre"; enLigne(bloc, titre[1], surligner); }
+      else enLigne(bloc, ligne, surligner);
+      zone.append(bloc);
+    }
+  }
+
   function bilan(envoye) {
     const parType = new Map();
     for (const m of envoye.matchAll(JETON)) {
@@ -212,8 +279,8 @@
       const donnees = await reponse.json().catch(() => ({}));
       if (!reponse.ok) throw new Error(donnees.message || ("erreur " + reponse.status));
       afficher("etape-envoye", donnees.envoyeAuModele, true);
-      afficher("etape-recu", donnees.recuDuModele, true);
-      afficher("etape-rendu", donnees.reponse, false);
+      afficherReponse("etape-recu", donnees.recuDuModele, true);
+      afficherReponse("etape-rendu", donnees.reponse, false);
       bilan(donnees.envoyeAuModele || "");
       etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.";
     } catch (err) {
