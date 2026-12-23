@@ -1,0 +1,52 @@
+# Le site pseudon.fr : les pages, la démonstration, et une passerelle à part.
+#
+# Dokploy : service de type Compose, domaine routé vers le service `site`,
+# port 8082. Aucun port n'est publié sur la machine.
+#
+# Variables à définir dans l'onglet Environment (jamais dans ce fichier) :
+#   ANTHROPIC_API_KEY  une clé réservée à la démo, avec un plafond de dépense
+#   PGW_KEY            un secret au hasard, partagé entre le site et sa passerelle
+#   PRESIDIO_RESEAU    le réseau Docker où répond déjà Presidio (docker network ls)
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: site
+      PGW_URL: http://passerelle-demo:8080
+      PGW_KEY: ${PGW_KEY:?PGW_KEY manquante}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY manquante}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      DEMO_PAR_HEURE: ${DEMO_PAR_HEURE:-15}
+      DEMO_PAR_JOUR: ${DEMO_PAR_JOUR:-200}
+    mem_limit: 768m
+    expose: ["8082"]
+    depends_on: [passerelle-demo]
+
+  # Séparée de la passerelle de production : son coffre est en mémoire, rien de
+  # ce qu'écrivent les visiteurs n'est conservé après un redémarrage.
+  # Son nom compte : sur le réseau partagé avec Presidio, un service nommé
+  # `gateway` ou `redis` répondrait à la place de celui de la production.
+  passerelle-demo:
+    image: ghcr.io/bouna7/pseudo-gateway:${PGW_VERSION:-0.5.26}
+    restart: unless-stopped
+    environment:
+      VAULT_STORE: memory
+      GATEWAY_API_KEY: ${PGW_KEY:?PGW_KEY manquante}
+      PRESIDIO_URL: ${PRESIDIO_URL:-http://presidio:3000}
+      PRESIDIO_LANG: fr
+      PROXY_ALLOWED_HOSTS: none
+      ENABLE_DOCS: "false"
+      ENABLE_ADMIN_UI: "false"
+      ADMIN_BOOTSTRAP: "false"
+      BIND_ADDR: 0.0.0.0
+      PORT: "8080"
+      RUST_LOG: warn
+    mem_limit: 256m
+    expose: ["8080"]
+    networks: [default, presidio]
+
+networks:
+  presidio:
+    external: true
+    name: ${PRESIDIO_RESEAU:?PRESIDIO_RESEAU manquante}

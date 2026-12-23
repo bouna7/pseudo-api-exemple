@@ -25,12 +25,13 @@ Pseudo.Masque masque = pseudo.masquer(texte, termes);
 String brut = modele.prompt().system(CONSIGNE).user(masque.text()).call().content();
 
 // 3. Filtrer : on ne restitue que les jetons qu'on a soi-même envoyés.
-String sur = JETON.matcher(brut).replaceAll(jeton -> masque.tokens().contains(jeton.group(1))
-        ? Matcher.quoteReplacement(jeton.group())
-        : "[inconnu]");
+String sur = JETON.matcher(brut).replaceAll(jeton ->
+        masque.tokens().contains(jeton.group(1).toUpperCase(Locale.ROOT) + "_" + jeton.group(2))
+                ? Matcher.quoteReplacement(jeton.group())
+                : "[inconnu]");
 
 // 4. Restituer : les jetons redeviennent les vraies valeurs.
-Pseudo.Restitue restitue = pseudo.restituer(sur);
+Pseudo.Restitue restitue = pseudo.restituer(sur, masque.espace());
 ```
 
 `restitue.unresolved()` liste les jetons que la passerelle n'a pas su remplacer
@@ -42,6 +43,9 @@ L'étape 3 n'est pas décorative. Un modèle peut inventer un jeton en imitant
 ceux qu'il voit ; si ce numéro existe dans le coffre, la passerelle le
 restituerait en une personne réelle, étrangère à la conversation. C'est à
 l'appelant de ne laisser passer que ce qu'il a envoyé.
+
+Le filtre reconnaît aussi les jetons recopiés de travers, comme `[person_1]` ou
+`[PERSON 1]` : la passerelle les restitue, il faut donc les filtrer aussi.
 
 Pour la même raison, la consigne donnée au modèle écrit ses exemples
 `[PERSON_n]` et jamais `[PERSON_1]` : un exemple numéroté est un vrai jeton.
@@ -229,7 +233,7 @@ exécuter `PseudoApiApplication`.
 
 ### 7. Essayer
 
-Le plus parlant : ouvrir <http://localhost:8082/>. Une petite page montre, pour
+Le plus parlant : ouvrir <http://localhost:8082/demo>. Une petite page montre, pour
 un message ou un formulaire, les quatre étapes côte à côte : ce que vous avez
 écrit, ce que le modèle a reçu (les jetons sont surlignés), ce qu'il a répondu,
 et la réponse finale avec les vraies valeurs. Elle appelle l'API avec
@@ -310,6 +314,30 @@ celles du fournisseur. Aucune ligne de Java ne change — et comme le modèle ne
 reçoit que des jetons, on choisit le fournisseur sur ses mérites, pas sur la
 confiance qu'on lui accorde.
 
+## Mettre le site en ligne
+
+L'application sert aussi le site de Pseudon : accueil, démo, documentation et
+téléchargements, en HTML simple dans `src/main/resources/static`.
+
+[`docker-compose.yml`](docker-compose.yml) lance le site avec sa propre
+passerelle, dont le coffre est en mémoire : ce qu'écrivent les visiteurs n'est
+pas conservé. Il active le profil `site`, qui :
+
+- donne à chaque question son propre espace de jetons ;
+- limite les questions, par adresse IP et par heure, puis par jour pour tout le site ;
+- n'écrit pas les échanges dans le journal, et ne montre pas le détail des pannes ;
+- éteint Swagger UI.
+
+| Variable | Rôle |
+|---|---|
+| `ANTHROPIC_API_KEY` | La clé du modèle. En créer une réservée au site, avec un plafond de dépense. |
+| `PGW_KEY` | Un secret au hasard, partagé entre le site et sa passerelle : `openssl rand -hex 32`. |
+| `PRESIDIO_RESEAU` | Le réseau Docker où répond Presidio. Sans lui, les noms ne sont pas masqués. |
+| `DEMO_PAR_HEURE`, `DEMO_PAR_JOUR` | Facultatif : 15 questions par adresse et par heure, 200 par jour. |
+
+Avec Dokploy : créer un service **Compose** sur ce dépôt, remplir l'onglet
+Environment, puis relier le domaine au service `site`, port 8082.
+
 ## Limites
 
 - La passerelle masque ce qu'elle détecte : noms, e-mails, téléphones, IBAN,
@@ -326,12 +354,13 @@ confiance qu'on lui accorde.
 ./mvnw test
 ```
 
-Sept tests, sans réseau :
+Douze tests, sans réseau :
 
 - le modèle ne voit que des jetons ;
-- un jeton inventé par le modèle n'est pas restitué ;
+- un jeton inventé par le modèle n'est pas restitué, même écrit autrement ;
 - un jeton que la passerelle n'a pas restitué est signalé ;
 - le formulaire signale ses champs à la passerelle ;
-- un formulaire incomplet est refusé ;
+- un formulaire incomplet, un message vide ou trop long est refusé ;
+- les limites par adresse et par jour tiennent ;
 - ce que montre `details=true` ne contient que des jetons ;
 - la consigne donnée au modèle ne contient aucun jeton valide.

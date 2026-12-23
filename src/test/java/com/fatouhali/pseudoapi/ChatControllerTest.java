@@ -20,7 +20,7 @@ class ChatControllerTest {
     /** Ne connaît que Marie Dupont. PERSON_2 existe dans le coffre, mais n'a pas été envoyé. */
     static class PasserelleDePoche extends Pseudo {
         PasserelleDePoche() {
-            super("http://inutile", "", "test");
+            super("http://inutile", "", "test", false);
         }
 
         final List<Terme> termesRecus = new ArrayList<>();
@@ -30,11 +30,12 @@ class ChatControllerTest {
         @Override
         public Masque masquer(String texte, List<Terme> termes) {
             termesRecus.addAll(termes);
-            return new Masque(texte.replace("Marie Dupont", "[PERSON_1]"), List.of("PERSON_1"));
+            return new Masque(texte.replace("Marie Dupont", "[PERSON_1]"), List.of("PERSON_1"), "espace-1");
         }
 
         @Override
-        public Restitue restituer(String texte) {
+        public Restitue restituer(String texte, String ou) {
+            assertThat(ou).as("même espace qu'au masquage").isEqualTo("espace-1");
             if (mauvaiseCle) {
                 return new Restitue(texte, List.of("PERSON_1"));
             }
@@ -82,6 +83,27 @@ class ChatControllerTest {
                 .chat(new ChatController.Question("Qui est convoqué avec Marie Dupont ?"), false);
 
         assertThat(reponse.reponse()).isEqualTo("Marie Dupont et [inconnu] sont convoqués.");
+    }
+
+    /** La passerelle restitue aussi ces écritures : elles ouvriraient les données d'un autre. */
+    @Test
+    void un_jeton_etranger_ecrit_autrement_n_est_pas_restitue_non_plus() {
+        ChatController.Reponse reponse = controleur(
+                "[person_1], [PERSON 1], [PERSON 2], [person_2], \\[PERSON\\_2\\], [PERSON\u00a02]")
+                .chat(new ChatController.Question("Écris à Marie Dupont."), false);
+
+        assertThat(reponse.reponse())
+                .isEqualTo("[person_1], [PERSON 1], [inconnu], [inconnu], [inconnu], [inconnu]");
+    }
+
+    @Test
+    void un_message_vide_ou_trop_long_est_refuse_avant_tout_appel() {
+        for (String message : new String[]{null, "  ", "a".repeat(ChatController.LONGUEUR_MAX + 1)}) {
+            assertThatThrownBy(() -> controleur("inutile").chat(new ChatController.Question(message), false))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("400");
+        }
+        assertThat(vuParLeModele).isEmpty();
     }
 
     @Test

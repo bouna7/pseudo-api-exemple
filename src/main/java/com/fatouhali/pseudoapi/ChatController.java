@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -43,7 +44,16 @@ public class ChatController {
             Si une information te manque, ne l'invente pas : dis en toutes lettres \
             qu'elle reste à préciser.""";
 
-    private static final Pattern JETON = Pattern.compile("\\[([A-Z]+_\\d+)\\]");
+    /**
+     * Un jeton, y compris recopié de travers : {@code [person_1]}, {@code [PERSON 1]},
+     * {@code \\[PERSON\\_1\\]}. La passerelle restitue aussi ces écritures ; un filtre
+     * qui ne connaîtrait que la forme exacte les laisserait passer.
+     */
+    private static final Pattern JETON =
+            Pattern.compile("\\\\?\\[([A-Za-z]+)(?:\\\\?_|[ \\u00a0\\u202f])(\\d+)\\\\?\\]");
+
+    /** Au-delà, la question est refusée : chaque caractère se paie auprès du modèle. */
+    static final int LONGUEUR_MAX = 4000;
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
@@ -112,6 +122,9 @@ public class ChatController {
     @PostMapping(value = "/api/chat", produces = MediaType.APPLICATION_JSON_VALUE)
     public Reponse chat(@RequestBody Question question,
                         @Parameter(description = DETAILS) @RequestParam(defaultValue = "false") boolean details) {
+        if (question.message() == null || question.message().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le message est vide.");
+        }
         return repondre(question.message(), List.of(), details);
     }
 
@@ -137,6 +150,11 @@ public class ChatController {
     }
 
     private Reponse repondre(String texte, List<Pseudo.Terme> termes, boolean details) {
+        if (texte.length() > LONGUEUR_MAX) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le texte est trop long : %d caractères au plus.".formatted(LONGUEUR_MAX));
+        }
+
         // 1. Masquer : les données personnelles deviennent des jetons.
         Pseudo.Masque masque = pseudo.masquer(texte, termes);
 
@@ -156,13 +174,14 @@ public class ChatController {
         // 3. Filtrer : un jeton que le modèle aurait inventé peut exister dans
         //    le coffre et désigner quelqu'un d'autre. On ne restitue que les
         //    jetons qu'on a soi-même envoyés.
-        String sur = JETON.matcher(brut).replaceAll(jeton -> masque.tokens().contains(jeton.group(1))
-                ? Matcher.quoteReplacement(jeton.group())
-                : "[inconnu]");
+        String sur = JETON.matcher(brut).replaceAll(jeton ->
+                masque.tokens().contains(jeton.group(1).toUpperCase(Locale.ROOT) + "_" + jeton.group(2))
+                        ? Matcher.quoteReplacement(jeton.group())
+                        : "[inconnu]");
 
         // 4. Restituer : les jetons redeviennent les vraies valeurs. Ceux que la
         //    passerelle n'a pas su remplacer sont signalés, jamais passés sous silence.
-        Pseudo.Restitue restitue = pseudo.restituer(sur);
+        Pseudo.Restitue restitue = pseudo.restituer(sur, masque.espace());
         if (!restitue.unresolved().isEmpty()) {
             log.warn("Jetons non restitués : {}", restitue.unresolved());
         }

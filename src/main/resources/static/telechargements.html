@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Téléchargements | Pseudon</title>
+<meta name="description" content="Installer Pseudon avec Docker, ou télécharger le programme pour Windows, macOS et Linux.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="entete">
+  <div class="rang">
+    <a class="marque" href="/"><img src="/logo.svg" alt="" width="30" height="30">Pseudon</a>
+    <nav aria-label="Pages du site">
+      <a href="/">Accueil</a>
+      <a href="/demo">Démo</a>
+      <a href="/documentation">Documentation</a>
+      <a href="/telechargements" aria-current="page">Téléchargements</a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="lecture">
+  <h1>Téléchargements</h1>
+  <p class="chapeau">Ces liens donnent toujours la dernière version. <a href="https://github.com/bouna7/pseudo-gateway/releases">Voir toutes les versions</a>.</p>
+
+  <h2>Avec Docker (conseillé)</h2>
+  <p>Tout est inclus, y compris la détection des noms. Il faut environ 3 Go de mémoire.</p>
+  <h3>Linux et macOS</h3>
+  <pre><code>mkdir pseudo-gateway &amp;&amp; cd pseudo-gateway
+curl -LO https://github.com/bouna7/pseudo-gateway/releases/latest/download/docker-compose.yml
+docker run --rm --pull always ghcr.io/bouna7/pseudo-gateway gen-keys &gt; .env
+docker compose up -d --pull always</code></pre>
+  <h3>Windows (PowerShell)</h3>
+  <pre><code>mkdir pseudo-gateway; cd pseudo-gateway
+curl.exe -LO https://github.com/bouna7/pseudo-gateway/releases/latest/download/docker-compose.yml
+docker run --rm --pull always ghcr.io/bouna7/pseudo-gateway gen-keys | Out-File -Encoding ascii .env
+docker compose up -d --pull always</code></pre>
+  <p>La passerelle répond ensuite sur <code>http://localhost:8080</code>. Passez au <a href="/documentation#verifier">premier essai</a>.</p>
+
+  <h2>Le programme seul</h2>
+  <p class="note">Sans Docker, les noms de personnes et les villes ne sont pas détectés, sauf si vous installez Presidio à côté.</p>
+  <div class="tableau"><table>
+    <tr><th>Système</th><th>Intel ou AMD (x86_64)</th><th>ARM (ARM64)</th></tr>
+    <tr><td>Windows</td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-x86_64-pc-windows-msvc.zip">Télécharger</a></td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-aarch64-pc-windows-msvc.zip">Télécharger</a></td></tr>
+    <tr><td>macOS</td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-x86_64-apple-darwin.tar.gz">Télécharger</a></td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-aarch64-apple-darwin.tar.gz">Télécharger</a> (puces Apple)</td></tr>
+    <tr><td>Linux</td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-x86_64-unknown-linux-musl.tar.gz">Télécharger</a></td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-aarch64-unknown-linux-musl.tar.gz">Télécharger</a></td></tr>
+  </table></div>
+  <p>Les programmes ne sont pas signés : Windows et macOS peuvent afficher un avertissement à l'ouverture. Vous pouvez comparer leur empreinte à celles du fichier <a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/SHA256SUMS">SHA256SUMS</a>.</p>
+
+  <h3>Installer en une commande</h3>
+  <p>Le script vérifie l'empreinte du fichier. Sous Linux et macOS :</p>
+  <pre><code>curl -fsSL https://github.com/bouna7/pseudo-gateway/releases/latest/download/install.sh | sh</code></pre>
+  <p>Sous Windows, dans PowerShell :</p>
+  <pre><code>irm https://github.com/bouna7/pseudo-gateway/releases/latest/download/install.ps1 | iex</code></pre>
+
+  <h2>Exemples de code</h2>
+  <ul>
+    <li><a href="https://github.com/bouna7/pseudo-api-exemple">Java avec Spring Boot</a> : le code de la démo de ce site</li>
+    <li><a href="https://github.com/bouna7/pseudo-gateway/tree/main/integrations">Python, JavaScript et PHP</a></li>
+  </ul>
+</div>
+</main>
+<footer class="pied">
+  <div class="rang">
+    <span>Pseudon</span>
+    <a href="https://github.com/bouna7/pseudo-gateway">Code de la passerelle</a>
+    <a href="/mentions-legales">Mentions légales et données personnelles</a>
+  </div>
+</footer>
+</body>
+</html>

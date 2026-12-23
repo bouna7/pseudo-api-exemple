@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation | Pseudon</title>
+<meta name="description" content="Installer Pseudon, faire un premier appel et le brancher devant votre modèle d'IA.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="entete">
+  <div class="rang">
+    <a class="marque" href="/"><img src="/logo.svg" alt="" width="30" height="30">Pseudon</a>
+    <nav aria-label="Pages du site">
+      <a href="/">Accueil</a>
+      <a href="/demo">Démo</a>
+      <a href="/documentation" aria-current="page">Documentation</a>
+      <a href="/telechargements">Téléchargements</a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="lecture">
+  <h1>Documentation</h1>
+  <p class="chapeau">De l'installation au premier appel, puis au branchement devant votre modèle.</p>
+  <ul class="sommaire">
+    <li><a href="#installer">Installer</a></li>
+    <li><a href="#verifier">Vérifier l'installation</a></li>
+    <li><a href="#premier-appel">Premier appel</a></li>
+    <li><a href="#proxy">Brancher devant le modèle</a></li>
+    <li><a href="#espaces">Plusieurs utilisateurs</a></li>
+    <li><a href="#serveur">Sur un serveur</a></li>
+    <li><a href="#problemes">En cas de problème</a></li>
+    <li><a href="#limites">Limites</a></li>
+  </ul>
+
+  <h2 id="installer">Installer</h2>
+  <p>Le plus simple est Docker : une commande lance la passerelle, son coffre et la détection des noms. Prévoyez environ 3 Go de mémoire. Les commandes sont sur la page <a href="/telechargements">Téléchargements</a>.</p>
+  <p>L'installation écrit un fichier <code>.env</code> avec vos clés. La ligne <code>PGW_KEY=pgw_…</code> est votre clé d'accès.</p>
+  <p class="note"><strong>Sauvegardez ce fichier.</strong> Sans <code>PSEUDO_KEY_1</code> et <code>PSEUDO_INDEX_KEY</code>, les données déjà masquées ne peuvent plus être restituées.</p>
+
+  <h2 id="verifier">Vérifier l'installation</h2>
+  <pre><code>curl http://localhost:8080/health
+curl http://localhost:8080/health/ner</code></pre>
+  <p>Les deux doivent répondre <code>ok</code>. Si la seconde échoue, les noms de personnes et les villes ne sont pas masqués : attendez une minute au premier démarrage, le temps que la détection se charge.</p>
+
+  <h2 id="premier-appel">Premier appel</h2>
+  <p>Masquer un texte :</p>
+  <pre><code>curl -X POST http://localhost:8080/v1/pseudonymize \
+  -H "X-Api-Key: pgw_votre_cle" -H "Content-Type: application/json" \
+  -d '{"text": "Écrire à marie.dupont@exemple.fr"}'
+
+{"text": "Écrire à [EMAIL_1]", "tokens": ["EMAIL_1"]}</code></pre>
+  <p>Remettre les vraies valeurs dans une réponse :</p>
+  <pre><code>curl -X POST http://localhost:8080/v1/depseudonymize \
+  -H "X-Api-Key: pgw_votre_cle" -H "Content-Type: application/json" \
+  -d '{"text": "Message envoyé à [EMAIL_1]."}'
+
+{"text": "Message envoyé à marie.dupont@exemple.fr.", "unresolved": []}</code></pre>
+  <p><code>unresolved</code> liste les jetons qui n'ont pas pu être remplacés. S'il n'est pas vide, la réponse est incomplète.</p>
+
+  <h2 id="proxy">Brancher devant le modèle</h2>
+  <p>Avec le proxy, vous n'avez aucun appel à ajouter. Remplacez l'adresse du fournisseur, et ajoutez la clé de la passerelle.</p>
+  <pre><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://votre-passerelle/proxy/api.openai.com/v1",
+    api_key="sk-votre_cle_openai",
+    default_headers={"X-Api-Key": "pgw_votre_cle"},
+)</code></pre>
+  <div class="tableau"><table>
+    <tr><th>En-tête</th><th>Contenu</th><th>Ce qu'il devient</th></tr>
+    <tr><td><code>X-Api-Key</code></td><td>La clé de votre passerelle</td><td>Reste chez vous</td></tr>
+    <tr><td><code>Authorization</code></td><td>La clé de votre fournisseur</td><td>Transmise telle quelle</td></tr>
+    <tr><td><code>X-Tenant-Id</code></td><td>Facultatif : l'espace de jetons</td><td>Reste chez vous</td></tr>
+  </table></div>
+  <p>Les réponses en flux et les appels d'outils sont pris en charge.</p>
+  <p>Avec Anthropic, envoyez aussi votre clé dans <code>Authorization: Bearer …</code>, car <code>X-Api-Key</code> est réservé à la passerelle.</p>
+
+  <h2 id="espaces">Plusieurs utilisateurs</h2>
+  <p>Donnez à chaque utilisateur ou à chaque dossier son espace de jetons, avec <code>tenant_id</code> dans l'appel ou l'en-tête <code>X-Tenant-Id</code>. Un jeton ne se restitue que dans l'espace où il a été créé.</p>
+  <p>Ne restituez que les jetons que vous avez vous-même envoyés. Un modèle peut en inventer un, et ce numéro peut désigner quelqu'un d'autre.</p>
+
+  <h2 id="serveur">Sur un serveur</h2>
+  <div class="tableau"><table>
+    <tr><th>Réglage</th><th>À quoi il sert</th></tr>
+    <tr><td><code>VAULT_STORE=redis</code></td><td>Garder les jetons après un redémarrage</td></tr>
+    <tr><td><code>PROXY_ALLOWED_HOSTS</code></td><td>Limiter le proxy aux fournisseurs que vous utilisez. Ouvrez <code>/proxy</code> pour voir la liste appliquée.</td></tr>
+    <tr><td><code>ENABLE_ADMIN_UI=false</code></td><td>Fermer la console d'administration</td></tr>
+    <tr><td><code>ENABLE_DOCS=false</code></td><td>Fermer la documentation technique</td></tr>
+  </table></div>
+  <p>Mettez la passerelle derrière HTTPS. La liste complète des vérifications est dans le <a href="https://github.com/bouna7/pseudo-gateway#checklist-de-mise-en-production">guide de mise en production</a>.</p>
+
+  <h2 id="problemes">En cas de problème</h2>
+  <div class="tableau"><table>
+    <tr><th>Ce que vous voyez</th><th>Que faire</th></tr>
+    <tr><td>Erreur <code>401</code></td><td>Vérifiez la clé dans l'en-tête <code>X-Api-Key</code>.</td></tr>
+    <tr><td>Les noms ne sont pas masqués</td><td>Ouvrez <code>/health/ner</code> : la détection des noms est sans doute arrêtée.</td></tr>
+    <tr><td>Des jetons restent dans la réponse</td><td>Restituez dans le même espace qu'au masquage, avec la même <code>PSEUDO_KEY_1</code>.</td></tr>
+    <tr><td>Le proxy répond <code>403</code></td><td>Le fournisseur n'est pas dans <code>PROXY_ALLOWED_HOSTS</code>.</td></tr>
+  </table></div>
+
+  <h2 id="limites">Limites</h2>
+  <ul>
+    <li>Une donnée que Pseudon ne reconnaît pas part en clair.</li>
+    <li>Un nom seul sur sa ligne, comme en tête d'un CV, peut échapper à la détection. Signalez-le avec <code>custom_terms</code>.</li>
+    <li>Les images ne sont pas analysées : une image placée dans une demande part telle quelle. Les envois de fichiers sont refusés par le proxy.</li>
+    <li>Le texte autour des jetons peut suffire à reconnaître quelqu'un. C'est de la pseudonymisation, pas de l'anonymisation.</li>
+  </ul>
+</div>
+</main>
+<footer class="pied">
+  <div class="rang">
+    <span>Pseudon</span>
+    <a href="https://github.com/bouna7/pseudo-gateway">Code de la passerelle</a>
+    <a href="/mentions-legales">Mentions légales et données personnelles</a>
+  </div>
+</footer>
+</body>
+</html>

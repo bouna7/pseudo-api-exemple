@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo : voir ce que le modèle reçoit | Pseudon</title>
+<meta name="description" content="Écrivez un texte et voyez ce que le modèle d'IA reçoit vraiment, jeton par jeton.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="entete">
+  <div class="rang">
+    <a class="marque" href="/"><img src="/logo.svg" alt="" width="30" height="30">Pseudon</a>
+    <nav aria-label="Pages du site">
+      <a href="/">Accueil</a>
+      <a href="/demo" aria-current="page">Démo</a>
+      <a href="/documentation">Documentation</a>
+      <a href="/telechargements">Téléchargements</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <h1>Essayer Pseudon</h1>
+  <p class="sous-titre">Le modèle reçoit le texte avec des jetons à la place des données détectées. Vous, vous recevez la réponse avec les vraies valeurs.</p>
+  <p class="note"><strong>N'écrivez que des données inventées.</strong> Votre texte est envoyé, une fois masqué, à un modèle d'Anthropic. Le nombre de questions est limité.</p>
+
+  <section class="carte">
+    <div class="onglets" role="tablist">
+      <button type="button" role="tab" id="onglet-texte" aria-selected="true">Texte libre</button>
+      <button type="button" role="tab" id="onglet-formulaire" aria-selected="false">Formulaire</button>
+    </div>
+
+    <form id="formulaire-envoi">
+      <div id="zone-texte">
+        <label for="message">Votre message</label>
+        <textarea id="message">Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.</textarea>
+        <div class="exemples">Exemples :
+          <button type="button" data-exemple="rdv">Rendez-vous</button>
+          <button type="button" data-exemple="nir">Sécurité sociale</button>
+          <button type="button" data-exemple="banque">Virement</button>
+        </div>
+      </div>
+
+      <div id="zone-formulaire" hidden>
+        <div class="grille-form">
+          <div><label for="f-nom">Nom</label><input id="f-nom" value="Claire Martin"></div>
+          <div><label for="f-email">E-mail</label><input id="f-email" value="claire.martin@exemple.fr"></div>
+          <div><label for="f-tel">Téléphone</label><input id="f-tel" value="06 23 45 67 89"></div>
+        </div>
+        <label for="f-demande">Demande</label>
+        <textarea id="f-demande">Je n'ai pas reçu ma carte Vitale. Mon numéro de sécurité sociale est le 2 85 07 75 123 456 78. Pouvez-vous me dire où en est ma demande ?</textarea>
+      </div>
+
+      <div class="actions">
+        <button class="principal" id="envoyer" type="submit">Envoyer</button>
+        <span class="etat" id="etat" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="etapes" aria-live="polite">
+    <article class="carte etape">
+      <h2><span class="num">1</span> Ce que vous avez écrit</h2>
+      <p class="aide">Votre texte, avant son passage par la passerelle.</p>
+      <div class="contenu vide" id="etape-ecrit">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">2</span> Ce que le modèle a reçu</h2>
+      <p class="aide">La passerelle a remplacé les données personnelles par des jetons.</p>
+      <div class="contenu vide" id="etape-envoye">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">3</span> Ce que le modèle a répondu</h2>
+      <p class="aide">Il a travaillé avec les jetons à la place des données détectées.</p>
+      <div class="contenu vide" id="etape-recu">—</div>
+    </article>
+    <article class="carte etape">
+      <h2><span class="num">4</span> Ce que vous recevez</h2>
+      <p class="aide" id="aide-rendu">La passerelle remet les vraies valeurs à la place des jetons.</p>
+      <p class="alerte" id="alerte-rendu" hidden></p>
+      <div class="contenu vide" id="etape-rendu">—</div>
+    </article>
+  </section>
+
+  <div class="carte bilan" id="bilan" hidden></div>
+
+  <p class="avertissement">La passerelle masque ce qu'elle reconnaît : une information qu'elle ne détecte pas part en clair.
+    L'étape 2 sert justement à le vérifier.</p>
+</main>
+<footer class="pied">
+  <div class="rang">
+    <span>Pseudon</span>
+    <a href="https://github.com/bouna7/pseudo-gateway">Code de la passerelle</a>
+    <a href="/mentions-legales">Mentions légales et données personnelles</a>
+  </div>
+</footer>
+<script src="/demo.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Toute l'intégration de la passerelle : deux appels HTTP.
@@ -20,8 +21,14 @@ import java.util.Map;
 @Component
 public class Pseudo {
 
-    /** Le texte masqué, et les jetons qu'il contient — sans crochets : {@code PERSON_3}. */
-    public record Masque(String text, List<String> tokens) {
+    /**
+     * Le texte masqué, et les jetons qu'il contient — sans crochets : {@code PERSON_3}.
+     * {@code espace} est l'espace où ils sont rangés : la restitution doit viser le même.
+     */
+    public record Masque(String text, List<String> tokens, String espace) {
+    }
+
+    private record TexteMasque(String text, List<String> tokens) {
     }
 
     /**
@@ -45,24 +52,31 @@ public class Pseudo {
 
     private final RestClient http;
     private final String espace;
+    private final boolean espaceParQuestion;
 
     public Pseudo(@Value("${pseudo.url}") String url,
                   @Value("${pseudo.cle}") String cle,
-                  @Value("${pseudo.espace}") String espace) {
+                  @Value("${pseudo.espace}") String espace,
+                  @Value("${pseudo.espace-par-question:false}") boolean espaceParQuestion) {
         this.http = RestClient.builder().baseUrl(url).defaultHeader("X-Api-Key", cle).build();
         this.espace = espace;
+        this.espaceParQuestion = espaceParQuestion;
     }
 
     /** « Marie Dupont » devient « [PERSON_1] ». {@code termes} peut être vide. */
     public Masque masquer(String texte, List<Terme> termes) {
-        return appeler("/v1/pseudonymize",
-                Map.of("text", texte, "tenant_id", espace, "custom_terms", termes), Masque.class);
+        // Sur un site public, un espace neuf par question : aucun jeton d'un
+        // visiteur n'existe dans l'espace d'un autre.
+        String ou = espaceParQuestion ? espace + "-" + UUID.randomUUID() : espace;
+        TexteMasque m = appeler("/v1/pseudonymize",
+                Map.of("text", texte, "tenant_id", ou, "custom_terms", termes), TexteMasque.class);
+        return new Masque(m.text(), m.tokens(), ou);
     }
 
-    /** « [PERSON_1] » redevient « Marie Dupont ». */
-    public Restitue restituer(String texte) {
+    /** « [PERSON_1] » redevient « Marie Dupont », dans l'espace où elle a été masquée. */
+    public Restitue restituer(String texte, String ou) {
         return appeler("/v1/depseudonymize",
-                Map.of("text", texte, "tenant_id", espace), Restitue.class);
+                Map.of("text", texte, "tenant_id", ou), Restitue.class);
     }
 
     private <T> T appeler(String chemin, Map<String, Object> corps, Class<T> type) {

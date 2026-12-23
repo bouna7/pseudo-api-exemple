@@ -3,314 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pseudon — voir le masquage</title>
-<style>
-  :root {
-    --fond: #f6f7f9; --carte: #ffffff; --texte: #1d2330; --discret: #5d6675;
-    --bord: #dde1e7; --accent: #2457c5; --erreur: #b42318;
-    --person: #dbe7ff; --email: #dcf5e6; --phone: #fff1d6; --nir: #fde2e2;
-    --iban: #efe3ff; --autre: #e8eaee;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fond); color: var(--texte); }
-  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  .sous-titre { color: var(--discret); margin: 0 0 22px; }
-  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 18px; }
-  .onglets { display: flex; gap: 6px; margin-bottom: 14px; }
-  .onglets button { border: 1px solid var(--bord); background: var(--carte); padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; color: var(--discret); }
-  .onglets button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-  label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
-  textarea, input { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--bord); border-radius: 8px; background: #fff; color: var(--texte); }
-  textarea { min-height: 96px; resize: vertical; }
-  .grille-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
-  .exemples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--discret); }
-  .exemples button { border: 1px dashed var(--bord); background: none; border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; color: var(--accent); }
-  .actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
-  .principal { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; }
-  .principal:disabled { opacity: .55; cursor: wait; }
-  .etat { color: var(--discret); font-size: 14px; }
-  .etat.erreur { color: var(--erreur); }
-  .etapes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
-  .etape h2 { font-size: 14px; margin: 0 0 2px; display: flex; gap: 8px; align-items: baseline; }
-  .etape .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; flex: none; }
-  .etape p.aide { margin: 0 0 10px; color: var(--discret); font-size: 13px; }
-  .etape .contenu { white-space: pre-wrap; word-break: break-word; min-height: 60px; font-size: 14px; }
-  .etape .contenu.vide { color: var(--discret); font-style: italic; }
-  .etape .contenu ul, .etape .contenu ol { margin: 4px 0; padding-left: 24px; white-space: normal; }
-  .etape .contenu .saut { height: .7em; }
-  .etape .contenu .titre { display: block; font-weight: 700; margin: 4px 0 2px; }
-  .etape .contenu code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--autre); border-radius: 4px; padding: 0 4px; }
-  .jeton { border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--autre); white-space: nowrap; }
-  .jeton.PERSON { background: var(--person); } .jeton.EMAIL { background: var(--email); }
-  .jeton.PHONE { background: var(--phone); } .jeton.NIR { background: var(--nir); }
-  .jeton.IBAN, .jeton.CARD { background: var(--iban); }
-  .bilan { margin-top: 14px; font-size: 14px; }
-  .bilan ul { margin: 6px 0 0; padding-left: 20px; }
-  .alerte { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid var(--erreur); border-radius: 8px; background: var(--nir); font-size: 13px; }
-  .alerte strong { color: var(--erreur); }
-  .avertissement { color: var(--discret); font-size: 13px; margin-top: 18px; }
-  @media (max-width: 760px) { .etapes, .grille-form { grid-template-columns: 1fr; } }
-</style>
+<title>Pseudon : vos données personnelles restent hors du modèle</title>
+<meta name="description" content="Une passerelle qui remplace les données personnelles par des jetons avant l'appel au modèle d'IA, puis remet les vraies valeurs dans la réponse.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
+<header class="entete">
+  <div class="rang">
+    <a class="marque" href="/"><img src="/logo.svg" alt="" width="30" height="30">Pseudon</a>
+    <nav aria-label="Pages du site">
+      <a href="/" aria-current="page">Accueil</a>
+      <a href="/demo">Démo</a>
+      <a href="/documentation">Documentation</a>
+      <a href="/telechargements">Téléchargements</a>
+    </nav>
+  </div>
+</header>
 <main>
-  <h1>Voir le masquage</h1>
-  <p class="sous-titre">Le modèle reçoit le texte avec des jetons à la place des données détectées. Vous, vous recevez la réponse avec les vraies valeurs.</p>
-
-  <section class="carte">
-    <div class="onglets" role="tablist">
-      <button type="button" role="tab" id="onglet-texte" aria-selected="true">Texte libre</button>
-      <button type="button" role="tab" id="onglet-formulaire" aria-selected="false">Formulaire</button>
+  <section class="accueil-tete">
+    <h1>Utilisez l'IA sans lui donner les noms de vos clients</h1>
+    <p class="chapeau">Pseudon se place entre votre application et le modèle. Il remplace les données personnelles qu'il détecte par des jetons, puis remet les vraies valeurs dans la réponse.</p>
+    <div class="boutons">
+      <a class="bouton plein" href="/demo">Essayer la démo</a>
+      <a class="bouton" href="/telechargements">Télécharger</a>
     </div>
-
-    <form id="formulaire-envoi">
-      <div id="zone-texte">
-        <label for="message">Votre message</label>
-        <textarea id="message">Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.</textarea>
-        <div class="exemples">Exemples :
-          <button type="button" data-exemple="rdv">Rendez-vous</button>
-          <button type="button" data-exemple="nir">Sécurité sociale</button>
-          <button type="button" data-exemple="banque">Virement</button>
-        </div>
-      </div>
-
-      <div id="zone-formulaire" hidden>
-        <div class="grille-form">
-          <div><label for="f-nom">Nom</label><input id="f-nom" value="Claire Martin"></div>
-          <div><label for="f-email">E-mail</label><input id="f-email" value="claire.martin@exemple.fr"></div>
-          <div><label for="f-tel">Téléphone</label><input id="f-tel" value="06 23 45 67 89"></div>
-        </div>
-        <label for="f-demande">Demande</label>
-        <textarea id="f-demande">Je n'ai pas reçu ma carte Vitale. Mon numéro de sécurité sociale est le 2 85 07 75 123 456 78. Pouvez-vous me dire où en est ma demande ?</textarea>
-      </div>
-
-      <div class="actions">
-        <button class="principal" id="envoyer" type="submit">Envoyer</button>
-        <span class="etat" id="etat" role="status"></span>
-      </div>
-    </form>
+    <ol class="trajet">
+      <li><strong>Vous écrivez</strong>Confirme le rendez-vous de Marie Dupont, marie.dupont@exemple.fr.</li>
+      <li class="milieu"><strong>Le modèle reçoit</strong>Confirme le rendez-vous de <span class="jeton PERSON">[PERSON_1]</span>, <span class="jeton EMAIL">[EMAIL_1]</span>.</li>
+      <li><strong>Vous recevez</strong>Bonjour Marie Dupont, votre rendez-vous est confirmé.</li>
+    </ol>
   </section>
 
-  <section class="etapes" aria-live="polite">
-    <article class="carte etape">
-      <h2><span class="num">1</span> Ce que vous avez écrit</h2>
-      <p class="aide">En clair, sur votre machine.</p>
-      <div class="contenu vide" id="etape-ecrit">—</div>
-    </article>
-    <article class="carte etape">
-      <h2><span class="num">2</span> Ce que le modèle a reçu</h2>
-      <p class="aide">La passerelle a remplacé les données personnelles par des jetons.</p>
-      <div class="contenu vide" id="etape-envoye">—</div>
-    </article>
-    <article class="carte etape">
-      <h2><span class="num">3</span> Ce que le modèle a répondu</h2>
-      <p class="aide">Il a travaillé avec les jetons à la place des données détectées.</p>
-      <div class="contenu vide" id="etape-recu">—</div>
-    </article>
-    <article class="carte etape">
-      <h2><span class="num">4</span> Ce que vous recevez</h2>
-      <p class="aide" id="aide-rendu">La passerelle remet les vraies valeurs à la place des jetons.</p>
-      <p class="alerte" id="alerte-rendu" hidden></p>
-      <div class="contenu vide" id="etape-rendu">—</div>
-    </article>
-  </section>
+  <h2>Ce que Pseudon détecte</h2>
+  <div class="tableau"><table>
+    <tr><th>Donnée</th><th>Le modèle voit</th></tr>
+    <tr><td>Noms de personnes</td><td><span class="jeton PERSON">[PERSON_1]</span></td></tr>
+    <tr><td>Adresses e-mail</td><td><span class="jeton EMAIL">[EMAIL_1]</span></td></tr>
+    <tr><td>Numéros de téléphone</td><td><span class="jeton PHONE">[PHONE_1]</span></td></tr>
+    <tr><td>Adresses postales et villes</td><td><span class="jeton ADDRESS">[ADDRESS_1]</span> <span class="jeton LOC">[LOC_1]</span></td></tr>
+    <tr><td>IBAN et cartes bancaires</td><td><span class="jeton IBAN">[IBAN_1]</span> <span class="jeton CARD">[CARD_1]</span></td></tr>
+    <tr><td>Numéros de sécurité sociale</td><td><span class="jeton NIR">[NIR_1]</span></td></tr>
+    <tr><td>Entreprises et organisations</td><td><span class="jeton ORG">[ORG_1]</span></td></tr>
+  </table></div>
+  <p>Vous pouvez aussi lui signaler vos propres termes : un nom de projet, un numéro de dossier.</p>
 
-  <div class="carte bilan" id="bilan" hidden></div>
+  <h2>Une adresse à changer dans votre application</h2>
+  <p>Pseudon s'installe sur votre serveur. Votre application appelle le modèle comme avant, en passant par lui.</p>
+  <pre><code># avant
+base_url = "https://api.openai.com/v1"
 
-  <p class="avertissement">N'utilisez ici que des données fictives. La passerelle masque ce qu'elle reconnaît :
-    une information qu'elle ne détecte pas part en clair. L'étape 2 sert justement à le vérifier.</p>
+# après
+base_url = "https://votre-passerelle/proxy/api.openai.com/v1"</code></pre>
+  <p>Il fonctionne avec OpenAI, Anthropic, Gemini, Mistral et d'autres. La <a href="/documentation">documentation</a> montre les étapes.</p>
+
+  <h2>Ce qu'il ne fait pas</h2>
+  <p class="note">Aucune détection n'est parfaite : une donnée que Pseudon ne reconnaît pas part en clair. Essayez-le sur des textes proches des vôtres avant de vous y fier.</p>
 </main>
-
-<script>
-  "use strict";
-
-  const EXEMPLES = {
-    rdv: "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.",
-    nir: "Résume ce dossier en deux phrases : Madame Claire Martin, numéro de sécurité sociale 2 85 07 75 123 456 78, demande le remboursement de ses frais d'hospitalisation à Lyon.",
-    banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés sur l'IBAN FR76 3000 6000 0112 3456 7890 189."
-  };
-  const JETON = /\[([A-Z]+)_(\d+)\]/g;
-
-  const $ = (id) => document.getElementById(id);
-  let mode = "texte";
-
-  function choisirMode(nouveau) {
-    mode = nouveau;
-    $("onglet-texte").setAttribute("aria-selected", String(mode === "texte"));
-    $("onglet-formulaire").setAttribute("aria-selected", String(mode === "formulaire"));
-    $("zone-texte").hidden = mode !== "texte";
-    $("zone-formulaire").hidden = mode !== "formulaire";
-  }
-  $("onglet-texte").addEventListener("click", () => choisirMode("texte"));
-  $("onglet-formulaire").addEventListener("click", () => choisirMode("formulaire"));
-  document.querySelectorAll("[data-exemple]").forEach((b) =>
-    b.addEventListener("click", () => { $("message").value = EXEMPLES[b.dataset.exemple]; }));
-
-  // Affiche un texte en surlignant les jetons. Tout passe par textContent :
-  // rien de ce qui vient du serveur n'est interprété comme du HTML.
-  function afficher(id, texte, surligner) {
-    const zone = $(id);
-    zone.replaceChildren();
-    zone.classList.toggle("vide", !texte);
-    if (!texte) { zone.textContent = "—"; return; }
-    if (!surligner) { zone.textContent = texte; return; }
-    let dernier = 0;
-    for (const m of texte.matchAll(JETON)) {
-      zone.append(texte.slice(dernier, m.index));
-      const span = document.createElement("span");
-      span.className = "jeton " + m[1];
-      span.textContent = m[0];
-      zone.append(span);
-      dernier = m.index + m[0].length;
-    }
-    zone.append(texte.slice(dernier));
-  }
-
-  // Gras, italique, code et jetons à l'intérieur d'une ligne. Les soulignés
-  // ne comptent pas comme de l'italique : un jeton en contient un.
-  const EN_LIGNE = /\*\*([^*\n]+?)\*\*|\*([^*\s][^*\n]*?)\*|`([^`\n]+)`|\[([A-Z]+)_(\d+)\]/g;
-
-  function enLigne(parent, texte, surligner) {
-    let dernier = 0;
-    for (const m of texte.matchAll(EN_LIGNE)) {
-      const jeton = m[4] !== undefined;
-      if (jeton && !surligner) continue;
-      parent.append(texte.slice(dernier, m.index));
-      let noeud;
-      if (jeton) {
-        noeud = document.createElement("span");
-        noeud.className = "jeton " + m[4];
-        noeud.textContent = m[0];
-      } else if (m[3] !== undefined) {
-        noeud = document.createElement("code");
-        noeud.textContent = m[3];
-      } else {
-        noeud = document.createElement(m[1] !== undefined ? "strong" : "em");
-        enLigne(noeud, m[1] !== undefined ? m[1] : m[2], surligner);
-      }
-      parent.append(noeud);
-      dernier = m.index + m[0].length;
-    }
-    parent.append(texte.slice(dernier));
-  }
-
-  // Affiche une réponse du modèle en rendant son Markdown courant : gras,
-  // italique, listes à puces ou numérotées, titres. Comme `afficher`, tout est
-  // construit en nœuds et en textContent : aucune balise venue du serveur
-  // n'est interprétée.
-  function afficherReponse(id, texte, surligner) {
-    const zone = $(id);
-    zone.replaceChildren();
-    zone.classList.toggle("vide", !texte);
-    if (!texte) { zone.textContent = "—"; return; }
-    let liste = null;
-    for (const ligne of texte.split(/\r?\n/)) {
-      const puce = ligne.match(/^\s*[-*•]\s+(.*)$/);
-      const numero = ligne.match(/^\s*(\d+)[.)]\s+(.*)$/);
-      if (puce || numero) {
-        const balise = puce ? "UL" : "OL";
-        if (!liste || liste.tagName !== balise) {
-          liste = document.createElement(balise);
-          zone.append(liste);
-        }
-        const li = document.createElement("li");
-        if (numero) li.value = Number(numero[1]);
-        enLigne(li, puce ? puce[1] : numero[2], surligner);
-        liste.append(li);
-        continue;
-      }
-      liste = null;
-      const bloc = document.createElement("div");
-      const titre = ligne.match(/^\s*#{1,6}\s+(.*)$/);
-      if (!ligne.trim()) bloc.className = "saut";
-      else if (titre) { bloc.className = "titre"; enLigne(bloc, titre[1], surligner); }
-      else enLigne(bloc, ligne, surligner);
-      zone.append(bloc);
-    }
-  }
-
-  // Des jetons restés dans la réponse : le dire, plutôt que de laisser croire
-  // que l'étape 4 a remis les vraies valeurs.
-  function signalerNonRestitues(jetons) {
-    const zone = $("alerte-rendu");
-    zone.replaceChildren();
-    zone.hidden = !jetons.length;
-    $("aide-rendu").hidden = jetons.length > 0;
-    if (!jetons.length) return;
-    const titre = document.createElement("strong");
-    titre.textContent = "Restitution incomplète.";
-    zone.append(titre, " La passerelle n'a pas su remplacer : " + jetons.map((j) => "[" + j + "]").join(", ")
-      + ". Cause la plus courante : elle tourne avec une autre clé de chiffrement (PSEUDO_KEY_1)"
-      + " que celle qui a masqué ces données, ou avec un autre espace de jetons.");
-  }
-
-  function bilan(envoye) {
-    const parType = new Map();
-    for (const m of envoye.matchAll(JETON)) {
-      if (!parType.has(m[1])) parType.set(m[1], new Set());
-      parType.get(m[1]).add(m[0]);
-    }
-    const zone = $("bilan");
-    zone.replaceChildren();
-    zone.hidden = false;
-    const titre = document.createElement("strong");
-    const total = [...parType.values()].reduce((n, s) => n + s.size, 0);
-    titre.textContent = total
-      ? total + " donnée(s) masquée(s) avant l'envoi au modèle :"
-      : "Aucune donnée n'a été masquée : si le message en contenait, elle est partie en clair.";
-    zone.append(titre);
-    if (!total) return;
-    const liste = document.createElement("ul");
-    for (const [type, jetons] of parType) {
-      const li = document.createElement("li");
-      li.textContent = type + " : " + [...jetons].join(", ");
-      liste.append(li);
-    }
-    zone.append(liste);
-  }
-
-  $("formulaire-envoi").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const etat = $("etat");
-    let url, corps, ecrit;
-    if (mode === "texte") {
-      ecrit = $("message").value.trim();
-      url = "/api/chat?details=true";
-      corps = { message: ecrit };
-    } else {
-      corps = { nom: $("f-nom").value, email: $("f-email").value, telephone: $("f-tel").value, demande: $("f-demande").value };
-      url = "/api/formulaire?details=true";
-      ecrit = corps.nom + " (" + corps.email + ", " + corps.telephone + ") écrit :\n" + corps.demande;
-    }
-    if (!ecrit) { etat.textContent = "Écrivez d'abord un message."; etat.className = "etat erreur"; return; }
-
-    afficher("etape-ecrit", ecrit, false);
-    ["etape-envoye", "etape-recu", "etape-rendu"].forEach((id) => afficher(id, "", false));
-    $("bilan").hidden = true;
-    signalerNonRestitues([]);
-    $("envoyer").disabled = true;
-    etat.className = "etat";
-    etat.textContent = "Le modèle réfléchit…";
-    const debut = performance.now();
-    try {
-      const reponse = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-      const donnees = await reponse.json().catch(() => ({}));
-      if (!reponse.ok) throw new Error(donnees.message || ("erreur " + reponse.status));
-      afficher("etape-envoye", donnees.envoyeAuModele, true);
-      afficherReponse("etape-recu", donnees.recuDuModele, true);
-      const nonRestitues = donnees.nonRestitues || [];
-      signalerNonRestitues(nonRestitues);
-      afficherReponse("etape-rendu", donnees.reponse, nonRestitues.length > 0);
-      bilan(donnees.envoyeAuModele || "");
-      etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.";
-    } catch (err) {
-      etat.className = "etat erreur";
-      etat.textContent = err.message;
-    } finally {
-      $("envoyer").disabled = false;
-    }
-  });
-</script>
+<footer class="pied">
+  <div class="rang">
+    <span>Pseudon</span>
+    <a href="https://github.com/bouna7/pseudo-gateway">Code de la passerelle</a>
+    <a href="/mentions-legales">Mentions légales et données personnelles</a>
+  </div>
+</footer>
 </body>
 </html>
