@@ -327,7 +327,8 @@ pas conservé. Il active le profil `site`, qui :
 - limite les questions de chaque visiteur, par heure et par jour, puis celles de tout le site,
   et montre à chacun ce qu'il lui reste ;
 - n'écrit pas les échanges dans le journal, et ne montre pas le détail des pannes ;
-- éteint Swagger UI.
+- éteint Swagger UI ;
+- renvoie « www. » vers l'adresse officielle (`SITE_ADRESSE`, `https://pseudon.fr` par défaut).
 
 | Variable | Rôle |
 |---|---|
@@ -357,7 +358,7 @@ Environment, puis relier le domaine au service `site`, port 8082.
 ./mvnw test
 ```
 
-Dix-sept tests, sans réseau :
+Dix-neuf tests, sans réseau :
 
 - le modèle ne voit que des jetons ;
 - un jeton inventé par le modèle n'est pas restitué, même écrit autrement ;
@@ -365,5 +366,6 @@ Dix-sept tests, sans réseau :
 - le formulaire signale ses champs à la passerelle ;
 - un formulaire incomplet, un message vide ou trop long est refusé ;
 - les limites par adresse et par jour tiennent ;
+- « www. » renvoie vers l'adresse officielle, à la même page ;
 - ce que montre `details=true` ne contient que des jetons ;
 - la consigne donnée au modèle ne contient aucun jeton valide.
