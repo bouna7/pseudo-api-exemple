@@ -335,6 +335,7 @@ pas conservé. Il active le profil `site`, qui :
 | `PGW_KEY` | Un secret au hasard, partagé entre le site et sa passerelle : `openssl rand -hex 32`. |
 | `PRESIDIO_RESEAU` | Le réseau Docker où répond Presidio. Sans lui, les noms ne sont pas masqués. |
 | `DEMO_PAR_HEURE`, `DEMO_PAR_JOUR_ET_PAR_IP` | Facultatif : 5 questions par visiteur et par heure, 10 par jour. |
+| `DEMO_PAR_HEURE_CACHEES` | Facultatif : 30 questions par heure pour l'ensemble des visiteurs dont Docker cache l'adresse, ce qui arrive en IPv6. |
 | `DEMO_PAR_JOUR` | Facultatif : 200 questions par jour pour tout le site. |
 
 Avec Dokploy : créer un service **Compose** sur ce dépôt, remplir l'onglet
@@ -356,7 +357,7 @@ Environment, puis relier le domaine au service `site`, port 8082.
 ./mvnw test
 ```
 
-Quinze tests, sans réseau :
+Dix-sept tests, sans réseau :
 
 - le modèle ne voit que des jetons ;
 - un jeton inventé par le modèle n'est pas restitué, même écrit autrement ;
