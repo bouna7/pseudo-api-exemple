@@ -30,8 +30,13 @@ String sur = JETON.matcher(brut).replaceAll(jeton -> masque.tokens().contains(je
         : "[inconnu]");
 
 // 4. Restituer : les jetons redeviennent les vraies valeurs.
-return new Reponse(pseudo.restituer(sur));
+Pseudo.Restitue restitue = pseudo.restituer(sur);
 ```
+
+`restitue.unresolved()` liste les jetons que la passerelle n'a pas su remplacer
+et qui sont restés dans le texte. L'API les rend dans `nonRestitues`, un champ
+absent quand tout a été restitué : sans lui, une réponse pleine de
+`[PERSON_1]` passerait pour une réponse normale.
 
 L'étape 3 n'est pas décorative. Un modèle peut inventer un jeton en imitant
 ceux qu'il voit ; si ce numéro existe dans le coffre, la passerelle le
@@ -259,6 +264,7 @@ L'API dit pourquoi dans le champ `message` de sa réponse.
 | `502` … `I/O error on POST request for "http://…"` | La passerelle est injoignable. | Vérifier `PGW_URL` et que la passerelle tourne (`/health`). |
 | `502` … `Le modèle n'a pas répondu : 401` | `ANTHROPIC_API_KEY` absente ou refusée. | Vérifier la clé dans `local.env`. |
 | `400` … `Les quatre champs sont obligatoires` | Formulaire incomplet. | Remplir `nom`, `email`, `telephone` et `demande`. |
+| `200` avec `nonRestitues`, et des `[PERSON_1]` dans la réponse | La passerelle ne sait plus déchiffrer ces valeurs : elle a été relancée avec une autre `PSEUDO_KEY_1` que celle qui les a chiffrées, ou l'espace de jetons a changé. | Relancer la passerelle avec la clé d'origine. |
 | Un nom part en clair vers le modèle | La détection des noms de la passerelle est arrêtée. | Vérifier `/health/ner` sur la passerelle. |
 
 Au démarrage :
@@ -319,8 +325,8 @@ confiance qu'on lui accorde.
 ./mvnw test
 ```
 
-Six tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
-n'est pas restitué, le formulaire signale ses champs à la passerelle, un
+Sept tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
+n'est pas restitué, un jeton non restitué est signalé, le formulaire signale ses champs à la passerelle, un
 formulaire incomplet est refusé, les échanges avec le modèle que montre
 `details=true` ne contiennent que des jetons, la consigne ne contient aucun
 jeton valide.

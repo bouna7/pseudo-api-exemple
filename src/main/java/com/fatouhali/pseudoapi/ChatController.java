@@ -68,7 +68,10 @@ public class ChatController {
     }
 
     /**
-     * Les deux derniers champs n'apparaissent qu'avec {@code ?details=true} :
+     * {@code nonRestitues} n'apparaît que si un jeton est resté dans la réponse :
+     * l'appelant doit le savoir, avec ou sans {@code ?details=true}.
+     *
+     * <p>Les deux derniers champs n'apparaissent qu'avec {@code ?details=true} :
      * ils montrent ce que le modèle a réellement vu. Ils ne contiennent que des
      * jetons, aucune donnée personnelle.
      */
@@ -77,6 +80,11 @@ public class ChatController {
             @Schema(description = "La réponse, avec les vraies valeurs restituées.",
                     example = "Bonjour Marie Dupont, nous vous confirmons votre rendez-vous de jeudi à 14 h.")
             String reponse,
+            @Schema(description = "Présent seulement si la restitution est incomplète : les jetons que la "
+                    + "passerelle n'a pas su remplacer, restés tels quels dans la réponse.",
+                    example = "[\"PERSON_1\"]")
+            @JsonInclude(JsonInclude.Include.NON_EMPTY)
+            List<String> nonRestitues,
             @Schema(description = "Avec details=true : le texte masqué, tel que le modèle l'a reçu.",
                     example = "Rédige un court e-mail à [PERSON_1] ([EMAIL_1]) "
                             + "pour lui confirmer son rendez-vous de jeudi à 14 h.")
@@ -84,10 +92,6 @@ public class ChatController {
             @Schema(description = "Avec details=true : la réponse du modèle, avant restitution.",
                     example = "Bonjour [PERSON_1], nous vous confirmons votre rendez-vous de jeudi à 14 h.")
             String recuDuModele) {
-
-        Reponse(String reponse) {
-            this(reponse, null, null);
-        }
     }
 
     /** Texte de l'option, commun aux deux routes. */
@@ -156,8 +160,13 @@ public class ChatController {
                 ? Matcher.quoteReplacement(jeton.group())
                 : "[inconnu]");
 
-        // 4. Restituer : les jetons redeviennent les vraies valeurs.
-        String restituee = pseudo.restituer(sur);
-        return details ? new Reponse(restituee, masque.text(), brut) : new Reponse(restituee);
+        // 4. Restituer : les jetons redeviennent les vraies valeurs. Ceux que la
+        //    passerelle n'a pas su remplacer sont signalés, jamais passés sous silence.
+        Pseudo.Restitue restitue = pseudo.restituer(sur);
+        if (!restitue.unresolved().isEmpty()) {
+            log.warn("Jetons non restitués : {}", restitue.unresolved());
+        }
+        return new Reponse(restitue.text(), restitue.unresolved(),
+                details ? masque.text() : null, details ? brut : null);
     }
 }

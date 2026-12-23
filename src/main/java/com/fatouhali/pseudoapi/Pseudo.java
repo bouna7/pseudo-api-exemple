@@ -15,7 +15,7 @@ import java.util.Map;
  *
  * <p>{@code masquer} avant d'envoyer un texte au modèle, {@code restituer}
  * sur sa réponse. Les noms de champs ({@code text}, {@code tenant_id},
- * {@code custom_terms}, {@code tokens}) sont ceux de l'API.
+ * {@code custom_terms}, {@code tokens}, {@code unresolved}) sont ceux de l'API.
  */
 @Component
 public class Pseudo {
@@ -32,7 +32,15 @@ public class Pseudo {
     public record Terme(String type, String value) {
     }
 
-    private record Restitue(String text) {
+    /**
+     * Le texte restitué, et les jetons que la passerelle n'a pas su remplacer —
+     * sans crochets. Ils sont restés tels quels dans le texte : sans cette liste,
+     * rien ne distingue une restitution complète d'une restitution manquée.
+     */
+    public record Restitue(String text, List<String> unresolved) {
+        public Restitue {
+            unresolved = unresolved == null ? List.of() : List.copyOf(unresolved);
+        }
     }
 
     private final RestClient http;
@@ -52,9 +60,9 @@ public class Pseudo {
     }
 
     /** « [PERSON_1] » redevient « Marie Dupont ». */
-    public String restituer(String texte) {
+    public Restitue restituer(String texte) {
         return appeler("/v1/depseudonymize",
-                Map.of("text", texte, "tenant_id", espace), Restitue.class).text();
+                Map.of("text", texte, "tenant_id", espace), Restitue.class);
     }
 
     private <T> T appeler(String chemin, Map<String, Object> corps, Class<T> type) {

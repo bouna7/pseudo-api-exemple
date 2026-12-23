@@ -24,6 +24,8 @@ class ChatControllerTest {
         }
 
         final List<Terme> termesRecus = new ArrayList<>();
+        /** Coffre chiffré sous une autre clé : elle masque encore, mais ne restitue plus rien. */
+        boolean mauvaiseCle;
 
         @Override
         public Masque masquer(String texte, List<Terme> termes) {
@@ -32,8 +34,12 @@ class ChatControllerTest {
         }
 
         @Override
-        public String restituer(String texte) {
-            return texte.replace("[PERSON_1]", "Marie Dupont").replace("[PERSON_2]", "Paul Martin");
+        public Restitue restituer(String texte) {
+            if (mauvaiseCle) {
+                return new Restitue(texte, List.of("PERSON_1"));
+            }
+            // `null` : ce que donne une réponse sans le champ `unresolved`.
+            return new Restitue(texte.replace("[PERSON_1]", "Marie Dupont").replace("[PERSON_2]", "Paul Martin"), null);
         }
     }
 
@@ -56,6 +62,18 @@ class ChatControllerTest {
         assertThat(vuParLeModele).hasSize(1);
         assertThat(vuParLeModele.get(0)).contains("[PERSON_1]").doesNotContain("Marie Dupont");
         assertThat(reponse.reponse()).isEqualTo("Bonjour Marie Dupont, votre dossier est prêt.");
+        assertThat(reponse.nonRestitues()).isEmpty();
+    }
+
+    @Test
+    void un_jeton_non_restitue_est_signale_meme_sans_details() {
+        passerelle.mauvaiseCle = true;
+        ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], votre dossier est prêt.")
+                .chat(new ChatController.Question("Écris un mot à Marie Dupont."), false);
+
+        assertThat(reponse.reponse()).isEqualTo("Bonjour [PERSON_1], votre dossier est prêt.");
+        assertThat(reponse.nonRestitues()).containsExactly("PERSON_1");
+        assertThat(reponse.envoyeAuModele()).isNull();
     }
 
     @Test

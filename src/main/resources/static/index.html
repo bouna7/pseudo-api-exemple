@@ -47,6 +47,8 @@
   .jeton.IBAN, .jeton.CARD { background: var(--iban); }
   .bilan { margin-top: 14px; font-size: 14px; }
   .bilan ul { margin: 6px 0 0; padding-left: 20px; }
+  .alerte { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid var(--erreur); border-radius: 8px; background: var(--nir); font-size: 13px; }
+  .alerte strong { color: var(--erreur); }
   .avertissement { color: var(--discret); font-size: 13px; margin-top: 18px; }
   @media (max-width: 760px) { .etapes, .grille-form { grid-template-columns: 1fr; } }
 </style>
@@ -108,7 +110,8 @@
     </article>
     <article class="carte etape">
       <h2><span class="num">4</span> Ce que vous recevez</h2>
-      <p class="aide">La passerelle a remis les vraies valeurs à la place des jetons.</p>
+      <p class="aide" id="aide-rendu">La passerelle remet les vraies valeurs à la place des jetons.</p>
+      <p class="alerte" id="alerte-rendu" hidden></p>
       <div class="contenu vide" id="etape-rendu">—</div>
     </article>
   </section>
@@ -227,6 +230,21 @@
     }
   }
 
+  // Des jetons restés dans la réponse : le dire, plutôt que de laisser croire
+  // que l'étape 4 a remis les vraies valeurs.
+  function signalerNonRestitues(jetons) {
+    const zone = $("alerte-rendu");
+    zone.replaceChildren();
+    zone.hidden = !jetons.length;
+    $("aide-rendu").hidden = jetons.length > 0;
+    if (!jetons.length) return;
+    const titre = document.createElement("strong");
+    titre.textContent = "Restitution incomplète.";
+    zone.append(titre, " La passerelle n'a pas su remplacer : " + jetons.map((j) => "[" + j + "]").join(", ")
+      + ". Cause la plus courante : elle tourne avec une autre clé de chiffrement (PSEUDO_KEY_1)"
+      + " que celle qui a masqué ces données, ou avec un autre espace de jetons.");
+  }
+
   function bilan(envoye) {
     const parType = new Map();
     for (const m of envoye.matchAll(JETON)) {
@@ -270,6 +288,7 @@
     afficher("etape-ecrit", ecrit, false);
     ["etape-envoye", "etape-recu", "etape-rendu"].forEach((id) => afficher(id, "", false));
     $("bilan").hidden = true;
+    signalerNonRestitues([]);
     $("envoyer").disabled = true;
     etat.className = "etat";
     etat.textContent = "Le modèle réfléchit…";
@@ -280,7 +299,9 @@
       if (!reponse.ok) throw new Error(donnees.message || ("erreur " + reponse.status));
       afficher("etape-envoye", donnees.envoyeAuModele, true);
       afficherReponse("etape-recu", donnees.recuDuModele, true);
-      afficherReponse("etape-rendu", donnees.reponse, false);
+      const nonRestitues = donnees.nonRestitues || [];
+      signalerNonRestitues(nonRestitues);
+      afficherReponse("etape-rendu", donnees.reponse, nonRestitues.length > 0);
       bilan(donnees.envoyeAuModele || "");
       etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.";
     } catch (err) {
