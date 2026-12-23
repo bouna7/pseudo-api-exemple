@@ -19,6 +19,13 @@ textarea { min-height: 96px; resize: vertical; }
 .grille-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
 .exemples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--discret); }
 .exemples button { border: 1px dashed var(--bord); background: none; border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; color: var(--accent); }
+.choix { border: 1px solid var(--bord); border-radius: 8px; margin: 14px 0 0; padding: 10px 14px; min-width: 0; }
+.choix legend { font-weight: 600; font-size: 14px; padding: 0 6px; }
+.choix .cases { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.choix .cases label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; font-size: 14px; color: var(--texte); }
+.choix input { width: auto; margin: 0; }
+.choix .aide { margin: 10px 0 0; font-size: 13px; }
+.choix .alerte { margin-bottom: 0; }
 .actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
 .principal { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; }
 .principal:disabled { opacity: .55; cursor: wait; }

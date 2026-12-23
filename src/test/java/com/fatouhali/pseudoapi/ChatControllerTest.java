@@ -24,12 +24,14 @@ class ChatControllerTest {
         }
 
         final List<Terme> termesRecus = new ArrayList<>();
+        final List<TypeDonnee> enClairRecus = new ArrayList<>();
         /** Coffre chiffré sous une autre clé : elle masque encore, mais ne restitue plus rien. */
         boolean mauvaiseCle;
 
         @Override
-        public Masque masquer(String texte, List<Terme> termes) {
+        public Masque masquer(String texte, List<Terme> termes, List<TypeDonnee> enClair) {
             termesRecus.addAll(termes);
+            enClairRecus.addAll(enClair);
             return new Masque(texte.replace("Marie Dupont", "[PERSON_1]"), List.of("PERSON_1"), "espace-1");
         }
 
@@ -47,6 +49,10 @@ class ChatControllerTest {
     private final List<String> vuParLeModele = new ArrayList<>();
     private final PasserelleDePoche passerelle = new PasserelleDePoche();
 
+    private static ChatController.Question question(String message) {
+        return new ChatController.Question(message, null);
+    }
+
     private ChatController controleur(String reponseDuModele) {
         ChatModel modele = prompt -> {
             vuParLeModele.add(prompt.getContents());
@@ -58,7 +64,7 @@ class ChatControllerTest {
     @Test
     void le_modele_ne_voit_que_des_jetons_et_l_appelant_recoit_les_vraies_valeurs() {
         ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], votre dossier est prêt.")
-                .chat(new ChatController.Question("Écris un mot à Marie Dupont."), false);
+                .chat(question("Écris un mot à Marie Dupont."), false);
 
         assertThat(vuParLeModele).hasSize(1);
         assertThat(vuParLeModele.get(0)).contains("[PERSON_1]").doesNotContain("Marie Dupont");
@@ -70,7 +76,7 @@ class ChatControllerTest {
     void un_jeton_non_restitue_est_signale_meme_sans_details() {
         passerelle.mauvaiseCle = true;
         ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], votre dossier est prêt.")
-                .chat(new ChatController.Question("Écris un mot à Marie Dupont."), false);
+                .chat(question("Écris un mot à Marie Dupont."), false);
 
         assertThat(reponse.reponse()).isEqualTo("Bonjour [PERSON_1], votre dossier est prêt.");
         assertThat(reponse.nonRestitues()).containsExactly("PERSON_1");
@@ -80,7 +86,7 @@ class ChatControllerTest {
     @Test
     void un_jeton_invente_par_le_modele_n_est_pas_restitue() {
         ChatController.Reponse reponse = controleur("[PERSON_1] et [PERSON_2] sont convoqués.")
-                .chat(new ChatController.Question("Qui est convoqué avec Marie Dupont ?"), false);
+                .chat(question("Qui est convoqué avec Marie Dupont ?"), false);
 
         assertThat(reponse.reponse()).isEqualTo("Marie Dupont et [inconnu] sont convoqués.");
     }
@@ -90,7 +96,7 @@ class ChatControllerTest {
     void un_jeton_etranger_ecrit_autrement_n_est_pas_restitue_non_plus() {
         ChatController.Reponse reponse = controleur(
                 "[person_1], [PERSON 1], [PERSON 2], [person_2], \\[PERSON\\_2\\], [PERSON\u00a02]")
-                .chat(new ChatController.Question("Écris à Marie Dupont."), false);
+                .chat(question("Écris à Marie Dupont."), false);
 
         assertThat(reponse.reponse())
                 .isEqualTo("[person_1], [PERSON 1], [inconnu], [inconnu], [inconnu], [inconnu]");
@@ -99,7 +105,7 @@ class ChatControllerTest {
     @Test
     void un_message_vide_ou_trop_long_est_refuse_avant_tout_appel() {
         for (String message : new String[]{null, "  ", "a".repeat(ChatController.LONGUEUR_MAX + 1)}) {
-            assertThatThrownBy(() -> controleur("inutile").chat(new ChatController.Question(message), false))
+            assertThatThrownBy(() -> controleur("inutile").chat(question(message), false))
                     .isInstanceOf(ResponseStatusException.class)
                     .hasMessageContaining("400");
         }
@@ -111,7 +117,7 @@ class ChatControllerTest {
         ChatController.Reponse reponse = controleur("Bonjour [PERSON_1], nous vous proposons vendredi.")
                 .formulaire(new ChatController.Formulaire(
                         "Marie Dupont", "marie.dupont@exemple.fr", "06 12 34 56 78",
-                        "Je ne pourrai pas venir jeudi."), false);
+                        "Je ne pourrai pas venir jeudi.", null), false);
 
         assertThat(passerelle.termesRecus).containsExactly(
                 new Pseudo.Terme("PERSON", "Marie Dupont"),
@@ -122,9 +128,21 @@ class ChatControllerTest {
     }
 
     @Test
+    void le_choix_de_l_utilisateur_est_transmis_et_vaut_aussi_pour_les_champs_du_formulaire() {
+        controleur("D'accord.").chat(
+                new ChatController.Question("Bonjour.", List.of(Pseudo.TypeDonnee.LOC)), false);
+        assertThat(passerelle.enClairRecus).containsExactly(Pseudo.TypeDonnee.LOC);
+
+        controleur("D'accord.").formulaire(new ChatController.Formulaire(
+                "Marie Dupont", "marie.dupont@exemple.fr", "06 12 34 56 78",
+                "Je ne pourrai pas venir jeudi.", List.of(Pseudo.TypeDonnee.PHONE)), false);
+        assertThat(passerelle.termesRecus).extracting(Pseudo.Terme::type).containsExactly("PERSON", "EMAIL");
+    }
+
+    @Test
     void un_formulaire_incomplet_est_refuse() {
         assertThatThrownBy(() -> controleur("inutile")
-                .formulaire(new ChatController.Formulaire("Marie Dupont", null, "06 12 34 56 78", " "), false))
+                .formulaire(new ChatController.Formulaire("Marie Dupont", null, "06 12 34 56 78", " ", null), false))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("400");
         assertThat(vuParLeModele).isEmpty();
@@ -133,12 +151,12 @@ class ChatControllerTest {
     @Test
     void avec_details_on_voit_les_jetons_sans_aucune_donnee_personnelle() {
         ChatController.Reponse sans = controleur("Bonjour [PERSON_1].")
-                .chat(new ChatController.Question("Écris à Marie Dupont."), false);
+                .chat(question("Écris à Marie Dupont."), false);
         assertThat(sans.envoyeAuModele()).isNull();
         assertThat(sans.recuDuModele()).isNull();
 
         ChatController.Reponse avec = controleur("Bonjour [PERSON_1].")
-                .chat(new ChatController.Question("Écris à Marie Dupont."), true);
+                .chat(question("Écris à Marie Dupont."), true);
         assertThat(avec.reponse()).isEqualTo("Bonjour Marie Dupont.");
         assertThat(avec.envoyeAuModele()).isEqualTo("Écris à [PERSON_1].");
         assertThat(avec.recuDuModele()).isEqualTo("Bonjour [PERSON_1].");

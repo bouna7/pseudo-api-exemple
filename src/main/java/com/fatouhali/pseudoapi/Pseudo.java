@@ -31,6 +31,11 @@ public class Pseudo {
     private record TexteMasque(String text, List<String> tokens) {
     }
 
+    /** Ce que la détection sait reconnaître ; les noms sont ceux de l'API. */
+    public enum TypeDonnee {
+        PERSON, ORG, LOC, ADDRESS, EMAIL, PHONE, IBAN, CARD, NIR
+    }
+
     /**
      * Une valeur que l'appelant sait devoir masquer, et son type : {@code PERSON},
      * {@code EMAIL}, {@code PHONE}… Elle est masquée même si la détection
@@ -63,13 +68,19 @@ public class Pseudo {
         this.espaceParQuestion = espaceParQuestion;
     }
 
-    /** « Marie Dupont » devient « [PERSON_1] ». {@code termes} peut être vide. */
-    public Masque masquer(String texte, List<Terme> termes) {
+    /**
+     * « Marie Dupont » devient « [PERSON_1] ». {@code termes} et {@code enClair}
+     * peuvent être vides : tout ce qui est détecté est alors masqué. Les types
+     * de {@code enClair} partent tels quels au modèle ; une passerelle trop
+     * ancienne pour connaître cette option masque tout.
+     */
+    public Masque masquer(String texte, List<Terme> termes, List<TypeDonnee> enClair) {
         // Sur un site public, un espace neuf par question : aucun jeton d'un
         // visiteur n'existe dans l'espace d'un autre.
         String ou = espaceParQuestion ? espace + "-" + UUID.randomUUID() : espace;
         TexteMasque m = appeler("/v1/pseudonymize",
-                Map.of("text", texte, "tenant_id", ou, "custom_terms", termes), TexteMasque.class);
+                Map.of("text", texte, "tenant_id", ou, "custom_terms", termes,
+                        "unmasked_types", enClair), TexteMasque.class);
         return new Masque(m.text(), m.tokens(), ou);
     }
 

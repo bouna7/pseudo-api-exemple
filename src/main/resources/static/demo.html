@@ -65,6 +65,21 @@
         <textarea id="f-demande">Je n'ai pas reçu ma carte Vitale. Mon numéro de sécurité sociale est le 2 85 07 75 123 456 78. Pouvez-vous me dire où en est ma demande ?</textarea>
       </div>
 
+      <fieldset class="choix" id="choix-types">
+        <legend>Ce que Pseudon doit masquer</legend>
+        <div class="cases">
+          <label><input type="checkbox" checked value="PERSON"> Noms de personnes</label>
+          <label><input type="checkbox" checked value="EMAIL"> E-mails</label>
+          <label><input type="checkbox" checked value="PHONE"> Téléphones</label>
+          <label><input type="checkbox" checked value="ADDRESS LOC"> Adresses et villes</label>
+          <label><input type="checkbox" checked value="ORG"> Sociétés</label>
+          <label><input type="checkbox" checked value="IBAN CARD"> IBAN et cartes bancaires</label>
+          <label><input type="checkbox" checked value="NIR"> N° de sécurité sociale</label>
+        </div>
+        <p class="aide"><strong>Plus vous masquez, moins le modèle a d'éléments pour analyser vos données.</strong> Mais tout ce que vous décochez lui est envoyé en clair.</p>
+        <p class="alerte" id="alerte-choix" role="status" hidden></p>
+      </fieldset>
+
       <div class="actions">
         <button class="principal" id="envoyer" type="submit">Envoyer</button>
         <span class="etat" id="etat" role="status"></span>

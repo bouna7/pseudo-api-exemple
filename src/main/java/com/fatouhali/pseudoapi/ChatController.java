@@ -57,11 +57,18 @@ public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
+    /** Texte de l'option, commun aux deux formes de demande. */
+    private static final String EN_CLAIR = "Facultatif : les types à ne pas masquer, par exemple "
+            + "[\"LOC\", \"ORG\"]. Plus on masque, moins le modèle a d'éléments pour analyser les "
+            + "données ; mais ces types lui sont envoyés en clair.";
+
     public record Question(
             @Schema(description = "La question, en clair. Elle peut contenir des données personnelles.",
                     example = "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr) "
                             + "pour lui confirmer son rendez-vous de jeudi à 14 h.")
-            String message) {
+            String message,
+            @Schema(description = EN_CLAIR, example = "[]")
+            List<Pseudo.TypeDonnee> enClair) {
     }
 
     public record Formulaire(
@@ -74,7 +81,9 @@ public class ChatController {
             @Schema(description = "Sa demande, en texte libre.",
                     example = "Je ne pourrai pas venir jeudi à 14 h. Pouvez-vous me proposer un autre "
                             + "créneau avec Maître Hélène Vauclair ?")
-            String demande) {
+            String demande,
+            @Schema(description = EN_CLAIR, example = "[]")
+            List<Pseudo.TypeDonnee> enClair) {
     }
 
     /**
@@ -82,8 +91,8 @@ public class ChatController {
      * l'appelant doit le savoir, avec ou sans {@code ?details=true}.
      *
      * <p>Les deux derniers champs n'apparaissent qu'avec {@code ?details=true} :
-     * ils montrent ce que le modèle a réellement vu. Ils ne contiennent que des
-     * jetons, aucune donnée personnelle.
+     * ils montrent ce que le modèle a réellement vu : des jetons, et les données
+     * que l'utilisateur a choisi de laisser en clair.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Reponse(
@@ -125,7 +134,7 @@ public class ChatController {
         if (question.message() == null || question.message().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le message est vide.");
         }
-        return repondre(question.message(), List.of(), details);
+        return repondre(question.message(), List.of(), question.enClair(), details);
     }
 
     @Operation(summary = "Un formulaire",
@@ -143,20 +152,27 @@ public class ChatController {
 
         // Un formulaire sait ce que contient chaque champ : autant le dire à la
         // passerelle plutôt que de compter sur la seule détection automatique.
-        return repondre(texte, List.of(
-                new Pseudo.Terme("PERSON", f.nom()),
-                new Pseudo.Terme("EMAIL", f.email()),
-                new Pseudo.Terme("PHONE", f.telephone())), details);
+        // Sauf les champs dont l'utilisateur a choisi de laisser le type en clair :
+        // un terme signalé est toujours masqué.
+        List<Pseudo.TypeDonnee> enClair = f.enClair() == null ? List.of() : f.enClair();
+        List<Pseudo.Terme> champs = Stream.of(
+                        new Pseudo.Terme("PERSON", f.nom()),
+                        new Pseudo.Terme("EMAIL", f.email()),
+                        new Pseudo.Terme("PHONE", f.telephone()))
+                .filter(t -> !enClair.contains(Pseudo.TypeDonnee.valueOf(t.type())))
+                .toList();
+        return repondre(texte, champs, enClair, details);
     }
 
-    private Reponse repondre(String texte, List<Pseudo.Terme> termes, boolean details) {
+    private Reponse repondre(String texte, List<Pseudo.Terme> termes, List<Pseudo.TypeDonnee> enClair,
+                             boolean details) {
         if (texte.length() > LONGUEUR_MAX) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Le texte est trop long : %d caractères au plus.".formatted(LONGUEUR_MAX));
         }
 
         // 1. Masquer : les données personnelles deviennent des jetons.
-        Pseudo.Masque masque = pseudo.masquer(texte, termes);
+        Pseudo.Masque masque = pseudo.masquer(texte, termes, enClair == null ? List.of() : enClair);
 
         // 2. Interroger : le modèle ne reçoit que le texte masqué.
         String brut;
@@ -168,8 +184,14 @@ public class ChatController {
         }
 
         // Ces deux textes ne contiennent que des jetons : on peut les journaliser.
-        log.info("Envoyé au modèle : {}", masque.text());
-        log.info("Reçu du modèle   : {}", brut);
+        // Sauf si l'utilisateur a laissé des données en clair : elles n'ont rien à
+        // faire dans un journal.
+        if (enClair == null || enClair.isEmpty()) {
+            log.info("Envoyé au modèle : {}", masque.text());
+            log.info("Reçu du modèle   : {}", brut);
+        } else {
+            log.info("Types laissés en clair : {} ; textes non journalisés.", enClair);
+        }
 
         // 3. Filtrer : un jeton que le modèle aurait inventé peut exister dans
         //    le coffre et désigner quelqu'un d'autre. On ne restitue que les

@@ -22,6 +22,19 @@ $("onglet-formulaire").addEventListener("click", () => choisirMode("formulaire")
 document.querySelectorAll("[data-exemple]").forEach((b) =>
   b.addEventListener("click", () => { $("message").value = EXEMPLES[b.dataset.exemple]; }));
 
+// Les cases décochées : ce que l'utilisateur accepte d'envoyer en clair.
+const casesDecochees = () => [...document.querySelectorAll("#choix-types input:not(:checked)")];
+const typesEnClair = () => casesDecochees().flatMap((c) => c.value.split(" "));
+
+function signalerChoix() {
+  const libelles = casesDecochees().map((c) => c.parentElement.textContent.trim());
+  const zone = $("alerte-choix");
+  zone.hidden = !libelles.length;
+  zone.textContent = libelles.length ? "Le modèle recevra en clair : " + libelles.join(", ") + "." : "";
+}
+$("choix-types").addEventListener("change", signalerChoix);
+signalerChoix(); // un navigateur peut rétablir des cases décochées au rechargement
+
 // Affiche un texte en surlignant les jetons. Tout passe par textContent :
 // rien de ce qui vient du serveur n'est interprété comme du HTML.
 function afficher(id, texte, surligner) {
@@ -158,6 +171,7 @@ $("formulaire-envoi").addEventListener("submit", async (e) => {
     url = "/api/formulaire?details=true";
     ecrit = corps.nom + " (" + corps.email + ", " + corps.telephone + ") écrit :\n" + corps.demande;
   }
+  corps.enClair = typesEnClair();
   if (!ecrit) { etat.textContent = "Écrivez d'abord un message."; etat.className = "etat erreur"; return; }
 
   afficher("etape-ecrit", ecrit, false);
