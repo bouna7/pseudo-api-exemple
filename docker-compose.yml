@@ -17,7 +17,8 @@ services:
       PGW_KEY: ${PGW_KEY:?PGW_KEY manquante}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY manquante}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
-      DEMO_PAR_HEURE: ${DEMO_PAR_HEURE:-15}
+      DEMO_PAR_HEURE: ${DEMO_PAR_HEURE:-5}
+      DEMO_PAR_JOUR_ET_PAR_IP: ${DEMO_PAR_JOUR_ET_PAR_IP:-10}
       DEMO_PAR_JOUR: ${DEMO_PAR_JOUR:-200}
     mem_limit: 768m
     expose: ["8082"]

@@ -324,7 +324,8 @@ passerelle, dont le coffre est en mémoire : ce qu'écrivent les visiteurs n'est
 pas conservé. Il active le profil `site`, qui :
 
 - donne à chaque question son propre espace de jetons ;
-- limite les questions, par adresse IP et par heure, puis par jour pour tout le site ;
+- limite les questions de chaque visiteur, par heure et par jour, puis celles de tout le site,
+  et montre à chacun ce qu'il lui reste ;
 - n'écrit pas les échanges dans le journal, et ne montre pas le détail des pannes ;
 - éteint Swagger UI.
 
@@ -333,7 +334,8 @@ pas conservé. Il active le profil `site`, qui :
 | `ANTHROPIC_API_KEY` | La clé du modèle. En créer une réservée au site, avec un plafond de dépense. |
 | `PGW_KEY` | Un secret au hasard, partagé entre le site et sa passerelle : `openssl rand -hex 32`. |
 | `PRESIDIO_RESEAU` | Le réseau Docker où répond Presidio. Sans lui, les noms ne sont pas masqués. |
-| `DEMO_PAR_HEURE`, `DEMO_PAR_JOUR` | Facultatif : 15 questions par adresse et par heure, 200 par jour. |
+| `DEMO_PAR_HEURE`, `DEMO_PAR_JOUR_ET_PAR_IP` | Facultatif : 5 questions par visiteur et par heure, 10 par jour. |
+| `DEMO_PAR_JOUR` | Facultatif : 200 questions par jour pour tout le site. |
 
 Avec Dokploy : créer un service **Compose** sur ce dépôt, remplir l'onglet
 Environment, puis relier le domaine au service `site`, port 8082.
@@ -354,7 +356,7 @@ Environment, puis relier le domaine au service `site`, port 8082.
 ./mvnw test
 ```
 
-Douze tests, sans réseau :
+Quinze tests, sans réseau :
 
 - le modèle ne voit que des jetons ;
 - un jeton inventé par le modèle n'est pas restitué, même écrit autrement ;

@@ -171,6 +171,7 @@ $("formulaire-envoi").addEventListener("submit", async (e) => {
   try {
     const reponse = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
     const donnees = await reponse.json().catch(() => ({}));
+    const reste = reponse.headers.get("X-Questions-Restantes");
     if (!reponse.ok) throw new Error(donnees.message || ("erreur " + reponse.status));
     afficher("etape-envoye", donnees.envoyeAuModele, true);
     afficherReponse("etape-recu", donnees.recuDuModele, true);
@@ -178,7 +179,9 @@ $("formulaire-envoi").addEventListener("submit", async (e) => {
     signalerNonRestitues(nonRestitues);
     afficherReponse("etape-rendu", donnees.reponse, nonRestitues.length > 0);
     bilan(donnees.envoyeAuModele || "");
-    etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s.";
+    etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s."
+      + (reste === null ? "" : reste === "0" ? " C'était votre dernier essai pour le moment."
+        : reste === "1" ? " Il vous reste 1 essai." : " Il vous reste " + reste + " essais.");
   } catch (err) {
     etat.className = "etat erreur";
     etat.textContent = err.message;
