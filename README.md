@@ -57,7 +57,8 @@ La requête (données fictives) :
 { "message": "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair." }
 ```
 
-La réponse de l'API ne contient que des vraies valeurs, aucun jeton :
+La réponse de l'API contient les vraies valeurs, sans jeton (s'il en reste, le
+champ `nonRestitues` les signale) :
 
 ```json
 { "reponse": "Bonjour Marie Dupont, nous vous confirmons votre rendez-vous avec Maître Hélène Vauclair jeudi à 14 h. […]" }
@@ -325,8 +326,12 @@ confiance qu'on lui accorde.
 ./mvnw test
 ```
 
-Sept tests, sans réseau : le modèle ne voit que des jetons, un jeton inventé
-n'est pas restitué, un jeton non restitué est signalé, le formulaire signale ses champs à la passerelle, un
-formulaire incomplet est refusé, les échanges avec le modèle que montre
-`details=true` ne contiennent que des jetons, la consigne ne contient aucun
-jeton valide.
+Sept tests, sans réseau :
+
+- le modèle ne voit que des jetons ;
+- un jeton inventé par le modèle n'est pas restitué ;
+- un jeton que la passerelle n'a pas restitué est signalé ;
+- le formulaire signale ses champs à la passerelle ;
+- un formulaire incomplet est refusé ;
+- ce que montre `details=true` ne contient que des jetons ;
+- la consigne donnée au modèle ne contient aucun jeton valide.
