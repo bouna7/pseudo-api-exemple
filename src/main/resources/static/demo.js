@@ -26,11 +26,25 @@ document.querySelectorAll("[data-exemple]").forEach((b) =>
 const casesDecochees = () => [...document.querySelectorAll("#choix-types input:not(:checked)")];
 const typesEnClair = () => casesDecochees().map((c) => c.value);
 
+// Le choix qui a produit le résultat affiché. Une case changée ensuite n'y
+// change rien : sans le dire, on croirait que le masquage ne la suit pas.
+let choixAffiche = null;
+
+function signalerChangement() {
+  const change = choixAffiche !== null && choixAffiche !== typesEnClair().join();
+  const zone = $("choix-change");
+  zone.hidden = !change;
+  zone.textContent = change
+    ? "Vous avez changé votre choix : cliquez sur Envoyer pour l'appliquer. Le résultat ci-dessous correspond au choix précédent."
+    : "";
+}
+
 function signalerChoix() {
   const libelles = casesDecochees().map((c) => c.parentElement.textContent.trim());
   const zone = $("alerte-choix");
   zone.hidden = !libelles.length;
   zone.textContent = libelles.length ? "Le modèle recevra en clair : " + libelles.join(", ") + "." : "";
+  signalerChangement();
 }
 $("choix-types").addEventListener("change", signalerChoix);
 signalerChoix(); // un navigateur peut rétablir des cases décochées au rechargement
@@ -178,6 +192,8 @@ $("formulaire-envoi").addEventListener("submit", async (e) => {
   ["etape-envoye", "etape-recu", "etape-rendu"].forEach((id) => afficher(id, "", false));
   $("bilan").hidden = true;
   signalerNonRestitues([]);
+  choixAffiche = null;
+  signalerChangement();
   $("envoyer").disabled = true;
   etat.className = "etat";
   etat.textContent = "Le modèle réfléchit…";
@@ -193,6 +209,8 @@ $("formulaire-envoi").addEventListener("submit", async (e) => {
     signalerNonRestitues(nonRestitues);
     afficherReponse("etape-rendu", donnees.reponse, nonRestitues.length > 0);
     bilan(donnees.envoyeAuModele || "");
+    choixAffiche = corps.enClair.join();
+    signalerChangement(); // une case a pu changer pendant l'attente
     etat.textContent = "Réponse en " + ((performance.now() - debut) / 1000).toFixed(1) + " s."
       + (reste === null ? "" : reste === "0" ? " C'était votre dernier essai pour le moment."
         : reste === "1" ? " Il vous reste 1 essai." : " Il vous reste " + reste + " essais.");

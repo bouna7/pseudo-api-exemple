@@ -26,6 +26,7 @@ textarea { min-height: 96px; resize: vertical; }
 .choix input { width: auto; margin: 0; }
 .choix .aide { margin: 10px 0 0; font-size: 13px; }
 .choix .alerte { margin-bottom: 0; }
+.rappel { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--person); font-size: 13px; }
 .actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
 .principal { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; }
 .principal:disabled { opacity: .55; cursor: wait; }
