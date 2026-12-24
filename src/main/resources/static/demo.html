@@ -68,14 +68,11 @@
       <fieldset class="choix" id="choix-types">
         <legend>Ce que Pseudon doit masquer</legend>
         <div class="cases">
-          <label><input type="checkbox" checked value="PERSON"> Noms de personnes</label>
-          <label><input type="checkbox" checked value="EMAIL"> E-mails</label>
-          <label><input type="checkbox" checked value="PHONE"> Téléphones</label>
-          <label><input type="checkbox" checked value="ADDRESS LOC"> Adresses et villes</label>
-          <label><input type="checkbox" checked value="ORG"> Sociétés</label>
-          <label><input type="checkbox" checked value="IBAN CARD"> IBAN et cartes bancaires</label>
-          <label><input type="checkbox" checked value="NIR"> N° de sécurité sociale</label>
+          <label><input type="checkbox" checked value="COUNTRY"> Pays</label>
+          <label><input type="checkbox" checked value="BANK"> Banques</label>
+          <label><input type="checkbox" checked value="HOSPITAL"> Hôpitaux et cliniques</label>
         </div>
+        <p class="aide">Toujours masqués : noms de personnes, sociétés, villes et adresses, e-mails, téléphones, IBAN, cartes bancaires, numéros de sécurité sociale.</p>
         <p class="aide"><strong>Plus vous masquez, moins le modèle a d'éléments pour analyser vos données.</strong> Mais tout ce que vous décochez lui est envoyé en clair.</p>
         <p class="alerte" id="alerte-choix" role="status" hidden></p>
       </fieldset>

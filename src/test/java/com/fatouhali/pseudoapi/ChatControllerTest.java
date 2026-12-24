@@ -128,15 +128,15 @@ class ChatControllerTest {
     }
 
     @Test
-    void le_choix_de_l_utilisateur_est_transmis_et_vaut_aussi_pour_les_champs_du_formulaire() {
+    void le_choix_est_transmis_et_les_champs_du_formulaire_restent_masques() {
         controleur("D'accord.").chat(
-                new ChatController.Question("Bonjour.", List.of(Pseudo.TypeDonnee.LOC)), false);
-        assertThat(passerelle.enClairRecus).containsExactly(Pseudo.TypeDonnee.LOC);
+                new ChatController.Question("Bonjour.", List.of(Pseudo.TypeDonnee.COUNTRY)), false);
+        assertThat(passerelle.enClairRecus).containsExactly(Pseudo.TypeDonnee.COUNTRY);
 
         controleur("D'accord.").formulaire(new ChatController.Formulaire(
                 "Marie Dupont", "marie.dupont@exemple.fr", "06 12 34 56 78",
-                "Je ne pourrai pas venir jeudi.", List.of(Pseudo.TypeDonnee.PHONE)), false);
-        assertThat(passerelle.termesRecus).extracting(Pseudo.Terme::type).containsExactly("PERSON", "EMAIL");
+                "Je ne pourrai pas venir jeudi.", List.of(Pseudo.TypeDonnee.BANK)), false);
+        assertThat(passerelle.termesRecus).extracting(Pseudo.Terme::type).containsExactly("PERSON", "EMAIL", "PHONE");
     }
 
     @Test

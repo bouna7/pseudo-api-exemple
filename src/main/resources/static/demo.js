@@ -3,7 +3,7 @@
 const EXEMPLES = {
   rdv: "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.",
   nir: "Résume ce dossier en deux phrases : Madame Claire Martin, numéro de sécurité sociale 2 85 07 75 123 456 78, demande le remboursement de ses frais d'hospitalisation à Lyon.",
-  banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés sur l'IBAN FR76 3000 6000 0112 3456 7890 189."
+  banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés depuis la Belgique par la Banque Populaire sur l'IBAN FR76 3000 6000 0112 3456 7890 189."
 };
 const JETON = /\[([A-Z]+)_(\d+)\]/g;
 
@@ -24,7 +24,7 @@ document.querySelectorAll("[data-exemple]").forEach((b) =>
 
 // Les cases décochées : ce que l'utilisateur accepte d'envoyer en clair.
 const casesDecochees = () => [...document.querySelectorAll("#choix-types input:not(:checked)")];
-const typesEnClair = () => casesDecochees().flatMap((c) => c.value.split(" "));
+const typesEnClair = () => casesDecochees().map((c) => c.value);
 
 function signalerChoix() {
   const libelles = casesDecochees().map((c) => c.parentElement.textContent.trim());

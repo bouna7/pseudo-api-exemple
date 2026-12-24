@@ -58,9 +58,10 @@ public class ChatController {
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
     /** Texte de l'option, commun aux deux formes de demande. */
-    private static final String EN_CLAIR = "Facultatif : les types à ne pas masquer, par exemple "
-            + "[\"LOC\", \"ORG\"]. Plus on masque, moins le modèle a d'éléments pour analyser les "
-            + "données ; mais ces types lui sont envoyés en clair.";
+    private static final String EN_CLAIR = "Facultatif : ce qui n'est pas à masquer, parmi "
+            + "COUNTRY (pays), BANK (banques) et HOSPITAL (hôpitaux et cliniques). Le reste est "
+            + "toujours masqué. Plus on masque, moins le modèle a d'éléments pour analyser les "
+            + "données ; mais ce qui est listé ici lui est envoyé en clair.";
 
     public record Question(
             @Schema(description = "La question, en clair. Elle peut contenir des données personnelles.",
@@ -152,16 +153,10 @@ public class ChatController {
 
         // Un formulaire sait ce que contient chaque champ : autant le dire à la
         // passerelle plutôt que de compter sur la seule détection automatique.
-        // Sauf les champs dont l'utilisateur a choisi de laisser le type en clair :
-        // un terme signalé est toujours masqué.
-        List<Pseudo.TypeDonnee> enClair = f.enClair() == null ? List.of() : f.enClair();
-        List<Pseudo.Terme> champs = Stream.of(
-                        new Pseudo.Terme("PERSON", f.nom()),
-                        new Pseudo.Terme("EMAIL", f.email()),
-                        new Pseudo.Terme("PHONE", f.telephone()))
-                .filter(t -> !enClair.contains(Pseudo.TypeDonnee.valueOf(t.type())))
-                .toList();
-        return repondre(texte, champs, enClair, details);
+        return repondre(texte, List.of(
+                new Pseudo.Terme("PERSON", f.nom()),
+                new Pseudo.Terme("EMAIL", f.email()),
+                new Pseudo.Terme("PHONE", f.telephone())), f.enClair(), details);
     }
 
     private Reponse repondre(String texte, List<Pseudo.Terme> termes, List<Pseudo.TypeDonnee> enClair,
@@ -190,7 +185,7 @@ public class ChatController {
             log.info("Envoyé au modèle : {}", masque.text());
             log.info("Reçu du modèle   : {}", brut);
         } else {
-            log.info("Types laissés en clair : {} ; textes non journalisés.", enClair);
+            log.info("Laissé en clair : {} ; textes non journalisés.", enClair);
         }
 
         // 3. Filtrer : un jeton que le modèle aurait inventé peut exister dans

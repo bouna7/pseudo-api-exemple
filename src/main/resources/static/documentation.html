@@ -75,10 +75,11 @@ curl http://localhost:8080/health/ner</code></pre>
 
   <h2 id="choix">Choisir ce qui est masqué</h2>
   <p class="note"><strong>Plus vous masquez, moins le modèle a d'éléments pour analyser vos données.</strong> Mais tout ce que vous laissez en clair lui est envoyé tel quel.</p>
-  <p>Sans réglage, tout ce qui est détecté est masqué. Pour laisser les villes et les sociétés lisibles :</p>
-  <pre><code>{"text": "…", "unmasked_types": ["LOC", "ORG"]}</code></pre>
-  <p>Types possibles : <code>PERSON</code>, <code>ORG</code>, <code>LOC</code>, <code>ADDRESS</code>, <code>EMAIL</code>, <code>PHONE</code>, <code>IBAN</code>, <code>CARD</code> et <code>NIR</code> (sécurité sociale). Par le proxy, utilisez l'en-tête <code>X-Unmasked-Types: LOC,ORG</code>.</p>
-  <p>La détection se trompe parfois de type : un nom pris pour une ville part en clair si vous laissez <code>LOC</code> lisible.</p>
+  <p>Sans réglage, tout ce qui est détecté est masqué. Trois catégories seulement peuvent rester lisibles : les pays, les banques, et les hôpitaux et cliniques. Par exemple :</p>
+  <pre><code>{"text": "…", "unmasked_types": ["COUNTRY", "BANK"]}</code></pre>
+  <p>Valeurs possibles : <code>COUNTRY</code> (pays), <code>BANK</code> (banques) et <code>HOSPITAL</code> (hôpitaux et cliniques). Par le proxy, utilisez l'en-tête <code>X-Unmasked-Types: COUNTRY,BANK</code>.</p>
+  <p>Tout le reste est toujours masqué : noms de personnes, sociétés, villes et adresses, e-mails, téléphones, IBAN, cartes bancaires, numéros de sécurité sociale. Demander de le laisser en clair est refusé.</p>
+  <p>Vous pouvez aussi régler ce choix pour tous les appels d'un client, dans la console d'administration (<code>/admin/ui</code>, bouton « Données »).</p>
 
   <h2 id="proxy">Brancher devant le modèle</h2>
   <p>Avec le proxy, vous n'avez aucun appel à ajouter. Remplacez l'adresse du fournisseur, et ajoutez la clé de la passerelle.</p>
@@ -94,7 +95,7 @@ client = OpenAI(
     <tr><td><code>X-Api-Key</code></td><td>La clé de votre passerelle</td><td>Reste chez vous</td></tr>
     <tr><td><code>Authorization</code></td><td>La clé de votre fournisseur</td><td>Transmise telle quelle</td></tr>
     <tr><td><code>X-Tenant-Id</code></td><td>Facultatif : l'espace de jetons</td><td>Reste chez vous</td></tr>
-    <tr><td><code>X-Unmasked-Types</code></td><td>Facultatif : les types laissés en clair</td><td>Reste chez vous</td></tr>
+    <tr><td><code>X-Unmasked-Types</code></td><td>Facultatif : les catégories laissées en clair</td><td>Reste chez vous</td></tr>
   </table></div>
   <p>Les réponses en flux et les appels d'outils sont pris en charge.</p>
   <p>Avec Anthropic, envoyez aussi votre clé dans <code>Authorization: Bearer …</code>, car <code>X-Api-Key</code> est réservé à la passerelle.</p>

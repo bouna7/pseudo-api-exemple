@@ -31,9 +31,12 @@ public class Pseudo {
     private record TexteMasque(String text, List<String> tokens) {
     }
 
-    /** Ce que la détection sait reconnaître ; les noms sont ceux de l'API. */
+    /**
+     * Ce qui peut être laissé en clair : pays, banques, hôpitaux et cliniques. Le
+     * reste est toujours masqué. Les noms sont ceux de l'API.
+     */
     public enum TypeDonnee {
-        PERSON, ORG, LOC, ADDRESS, EMAIL, PHONE, IBAN, CARD, NIR
+        COUNTRY, BANK, HOSPITAL
     }
 
     /**
@@ -70,9 +73,9 @@ public class Pseudo {
 
     /**
      * « Marie Dupont » devient « [PERSON_1] ». {@code termes} et {@code enClair}
-     * peuvent être vides : tout ce qui est détecté est alors masqué. Les types
-     * de {@code enClair} partent tels quels au modèle ; une passerelle trop
-     * ancienne pour connaître cette option masque tout.
+     * peuvent être vides : tout ce qui est détecté est alors masqué. Ce que
+     * {@code enClair} désigne part tel quel au modèle. Il faut une passerelle
+     * 0.5.28 ou plus récente : la 0.5.27 refuse ces noms.
      */
     public Masque masquer(String texte, List<Terme> termes, List<TypeDonnee> enClair) {
         // Sur un site public, un espace neuf par question : aucun jeton d'un
