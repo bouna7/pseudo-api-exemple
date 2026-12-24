@@ -2,8 +2,8 @@
 
 const EXEMPLES = {
   rdv: "Rédige un court e-mail à Marie Dupont (marie.dupont@exemple.fr, 06 12 34 56 78) pour lui confirmer son rendez-vous de jeudi à 14 h avec Maître Hélène Vauclair.",
-  nir: "Résume ce dossier en deux phrases : Madame Claire Martin, numéro de sécurité sociale 2 85 07 75 123 456 78, demande le remboursement de ses frais d'hospitalisation à Lyon.",
-  banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés depuis la Belgique par la Banque Populaire sur l'IBAN FR76 3000 6000 0112 3456 7890 189."
+  nir: "Résume ce dossier en deux phrases : Madame Claire Martin, numéro de sécurité sociale 2 85 07 75 123 456 78, a été hospitalisée trois jours à l'hôpital de Lyon et demande le remboursement de ses frais.",
+  banque: "Écris une confirmation de virement pour Antoine Lemoine (antoine.lemoine@exemple.fr) : 2 400 € envoyés depuis la Belgique par la Banque Populaire, vers son compte au Crédit Agricole, IBAN FR76 3000 6000 0112 3456 7890 189."
 };
 const JETON = /\[([A-Z]+)_(\d+)\]/g;
 
