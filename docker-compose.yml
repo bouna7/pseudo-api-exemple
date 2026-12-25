@@ -30,7 +30,7 @@ services:
   # Son nom compte : sur le réseau partagé avec Presidio, un service nommé
   # `gateway` ou `redis` répondrait à la place de celui de la production.
   passerelle-demo:
-    image: ghcr.io/bouna7/pseudo-gateway:${PGW_VERSION:-0.6.0}
+    image: ghcr.io/bouna7/pseudo-gateway:${PGW_VERSION:-0.6.2}
     restart: unless-stopped
     environment:
       VAULT_STORE: memory
