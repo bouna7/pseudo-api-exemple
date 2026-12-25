@@ -56,7 +56,7 @@
   <h2 id="verifier">Vérifier l'installation</h2>
   <pre><code>curl http://localhost:8080/health
 curl http://localhost:8080/health/ner</code></pre>
-  <p>Les deux doivent répondre <code>ok</code>. Si la seconde échoue, les noms de personnes et les villes ne sont pas masqués : attendez une minute au premier démarrage, le temps que la détection se charge.</p>
+  <p>Les deux doivent répondre <code>ok</code>. Tant que la seconde échoue, Pseudon refuse les textes (erreur <code>503</code>) plutôt que de les envoyer avec leurs noms : attendez une minute au premier démarrage, le temps que la détection se charge.</p>
 
   <h2 id="premier-appel">Premier appel</h2>
   <p>Masquer un texte :</p>
@@ -118,7 +118,8 @@ client = OpenAI(
   <div class="tableau"><table>
     <tr><th>Ce que vous voyez</th><th>Que faire</th></tr>
     <tr><td>Erreur <code>401</code></td><td>Vérifiez la clé dans l'en-tête <code>X-Api-Key</code>.</td></tr>
-    <tr><td>Les noms ne sont pas masqués</td><td>Ouvrez <code>/health/ner</code> : la détection des noms est sans doute arrêtée.</td></tr>
+    <tr><td>Erreur <code>503</code>, « détection des noms indisponible »</td><td>Ouvrez <code>/health/ner</code> : la détection des noms est arrêtée ou encore en chargement. Rien n'a été envoyé au modèle.</td></tr>
+    <tr><td>Les noms ne sont pas masqués</td><td>Vérifiez que <code>NER_MOTEUR=aucun</code> n'est pas dans votre fichier <code>.env</code> : ce réglage coupe la détection des noms.</td></tr>
     <tr><td>Des jetons restent dans la réponse</td><td>Restituez dans le même espace qu'au masquage, avec la même <code>PSEUDO_KEY_1</code>.</td></tr>
     <tr><td>Le proxy répond <code>403</code></td><td>Le fournisseur n'est pas dans <code>PROXY_ALLOWED_HOSTS</code>.</td></tr>
   </table></div>

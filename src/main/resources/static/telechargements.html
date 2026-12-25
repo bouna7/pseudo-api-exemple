@@ -53,7 +53,7 @@ docker compose up -d --pull always</code></pre>
   <p>La passerelle répond ensuite sur <code>http://localhost:8080</code>. Passez au <a href="/documentation#verifier">premier essai</a>.</p>
 
   <h2>Le programme seul</h2>
-  <p class="note">Sans Docker, les noms de personnes et les villes ne sont pas détectés, sauf si vous installez Presidio à côté.</p>
+  <p class="note">Le programme seul ne détecte pas les noms de personnes ni les villes : il faut Presidio à côté. Sans lui, Pseudon refuse chaque texte (erreur <code>503</code>) plutôt que de l'envoyer avec ses noms. Pour vous en passer en le sachant, ajoutez <code>NER_MOTEUR=aucun</code> dans votre fichier <code>.env</code> : les noms partent alors en clair.</p>
   <div class="tableau"><table>
     <tr><th>Système</th><th>Intel ou AMD (x86_64)</th><th>ARM (ARM64)</th></tr>
     <tr><td>Windows</td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-x86_64-pc-windows-msvc.zip">Télécharger</a></td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-aarch64-pc-windows-msvc.zip">Télécharger</a></td></tr>
