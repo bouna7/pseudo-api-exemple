@@ -53,7 +53,7 @@ docker compose up -d --pull always</code></pre>
   <p>La passerelle répond ensuite sur <code>http://localhost:8080</code>. Passez au <a href="/documentation#verifier">premier essai</a>.</p>
 
   <h2>Le programme seul</h2>
-  <p class="note">Le programme seul ne détecte pas les noms de personnes ni les villes : il faut Presidio à côté. Sans lui, Pseudon refuse chaque texte (erreur <code>503</code>) plutôt que de l'envoyer avec ses noms. Pour vous en passer en le sachant, ajoutez <code>NER_MOTEUR=aucun</code> dans votre fichier <code>.env</code> : les noms partent alors en clair.</p>
+  <p class="note">Sans Docker, choisissez comment traiter les noms de personnes et les villes : tant que ce choix n'est pas fait, Pseudon refuse chaque texte (erreur <code>503</code>) plutôt que de l'envoyer avec ses noms. Les deux possibilités sont <a href="#noms">plus bas</a>.</p>
   <div class="tableau"><table>
     <tr><th>Système</th><th>Intel ou AMD (x86_64)</th><th>ARM (ARM64)</th></tr>
     <tr><td>Windows</td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-x86_64-pc-windows-msvc.zip">Télécharger</a></td><td><a href="https://github.com/bouna7/pseudo-gateway/releases/latest/download/pseudo-gateway-aarch64-pc-windows-msvc.zip">Télécharger</a></td></tr>
@@ -67,6 +67,16 @@ docker compose up -d --pull always</code></pre>
   <pre><code>curl -fsSL https://github.com/bouna7/pseudo-gateway/releases/latest/download/install.sh | sh</code></pre>
   <p>Sous Windows, dans PowerShell :</p>
   <pre><code>irm https://github.com/bouna7/pseudo-gateway/releases/latest/download/install.ps1 | iex</code></pre>
+
+  <h3 id="noms">Masquer les noms sans Docker</h3>
+  <p>Depuis la version 0.6.1, le programme contient son propre détecteur de noms. Téléchargez une fois son modèle (270 Mo), puis activez-le dans votre fichier <code>.env</code>. Sous Linux et macOS :</p>
+  <pre><code>pseudo-gateway telecharger-modele
+echo NER_MOTEUR=integre &gt;&gt; .env</code></pre>
+  <p>Sous Windows, dans PowerShell :</p>
+  <pre><code>pseudo-gateway telecharger-modele
+Add-Content .env "NER_MOTEUR=integre"</code></pre>
+  <p>Relancez ensuite le programme. Il utilise alors environ 500 Mo de mémoire. Sur une petite machine, un texte de plus de 50 000 caractères peut être refusé : envoyez-le en plusieurs morceaux.</p>
+  <p>Pour vous passer de la détection des noms, écrivez <code>NER_MOTEUR=aucun</code> à la place. Les e-mails, téléphones, IBAN et adresses restent masqués, mais <strong>les noms de personnes et les villes partent en clair</strong>.</p>
 
   <h2>Exemples de code</h2>
   <ul>
